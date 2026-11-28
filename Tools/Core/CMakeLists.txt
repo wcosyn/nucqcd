@@ -48,6 +48,7 @@ nucqcd_add_library(ToolsCore
   SOURCES
     Utilfunctions.cpp
     RunLog.cpp
+    ForkPool.cpp
     MathUtil.cpp
     GridCache.cpp
     Matrix.cpp

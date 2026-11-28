@@ -105,7 +105,7 @@ RunLog::RunLog(int argc, char *argv[], std::vector<std::string> arg_names, std::
   char cwd[4096] = "unknown";
   if (!getcwd(cwd, sizeof cwd)) std::snprintf(cwd, sizeof cwd, "unknown");
   o << "# host: " << host << ", working directory: " << cwd << "\n";
-  for (const char *var : {"NUCQCD_GRID_DIR"})
+  for (const char *var : {"NUCQCD_GRID_DIR", "NUCQCD_CORES"})
     if (const char *v = std::getenv(var)) o << "# environment: " << var << "=" << v << "\n";
   o << "# nucqcd: git " << build_info::git_describe() << " (" << build_info::git_date() << "), "
     << build_info::build_type() << " build, " << build_info::compiler() << ", flags: " << build_info::flags() << "\n";

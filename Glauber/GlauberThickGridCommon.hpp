@@ -13,6 +13,7 @@
 #include <Glauber/FsiCorrelator.hpp>
 #include <Glauber/MeanFieldNucleusThick.hpp>
 #include <Integrator/numint/numint.hpp>
+#include <Tools/Core/ForkPool.hpp>
 #include <Tools/Core/Grid3D.hpp>
 
 #include <complex>
@@ -65,6 +66,10 @@ public:
    * off axis, the cap on the number of evaluations is reached, and errors of a few 1e-3 at precision 1e-3; for comparisons) */
   void setUseTiltedFrame(bool use) {useTiltedFrame = use;}
   bool getUseTiltedFrame() const {return useTiltedFrame;} /*!< see setUseTiltedFrame */
+  /*! the number of processes that compute the grid points (default: NUCQCD_CORES from the environment, else 4): the points of a slice of
+   * constant r are dealt out to forked worker processes (run_forked), the grid is the same as with one process */
+  void setProcesses(int n) {processes = n < 1 ? 1 : n;}
+  int getProcesses() const {return processes;} /*!< see setProcesses */
   unsigned getEvalCount() const {return evalCount;} /*!< number of integrand evaluations of the last integrateTilted call (diagnostics) */
   const FsiCorrelator& getFsiCorrelator() const {return fsicorrelator;} /*!< the FsiCorrelator (SRC grid) */
   FsiCorrelator& getFsiCorrelator() {return fsicorrelator;} /*!< the FsiCorrelator (SRC grid) */
@@ -142,6 +147,7 @@ protected:
   std::vector<std::vector<Grid3D<std::complex<double> > > > fsi_grid; /*!< grid that contains the fsi factor, `[variant][nucleon: 0 neutron, 1 proton][r][cos theta][phi]` */
   std::vector<std::vector<Grid3D<std::complex<double> > > > fsi_ct_grid; /*!< grid that contains the fsi+ct factor, same indices */
   double error; /*!< integration error estimate of the cubature integrators */
+  int processes = default_processes(); /*!< see setProcesses */
   bool useTiltedFrame = true; /*!< see setUseTiltedFrame */
   unsigned evalCount = 0; /*!< number of integrand evaluations of the last integrateTilted call */
 
@@ -149,6 +155,11 @@ private:
   /*! the loop over the grid points of constructAllGrids and constructCtGrid
    * \param ctOnly only the fsi+ct grids */
   void constructGrids(bool ctOnly);
+  /*! set the hit point to the grid point i, j, k: the members r_hit, ... of the grid and the hit coordinates of the particles */
+  void setHitPoint(int i, int j, int k);
+  /*! copy the values at the grid point i, j, k of the arrays that constructGrids fills (the fsi+ct ones, and the fsi ones if not ctOnly) to out and back */
+  void packPoint(bool ctOnly, int i, int j, int k, double *out) const;
+  void unpackPoint(bool ctOnly, int i, int j, int k, const double *in); /*!< see packPoint */
   /*! true when the fsi+ct (and, if not ctOnly, the fsi) factors at a grid point are all within 1e-6 of one
    * (to the power of the numbers of neutrons and protons) */
   bool closeToOne(bool ctOnly, int i, int j, int k) const;
