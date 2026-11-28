@@ -896,7 +896,7 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   by the thin grid off axis before this are not recomputed (delete them). New test case in `reg_glauber_tilted`. **A bug on the way** (in the old lab path of
   `calcGlauberphasesCt`, the CT-only grid of the thin `GlauberGrid`): it integrated a result vector of size 1 but stored `ret[2]`, an out-of-bounds read;
   now `ret[0]`. The CT-only path is not used by any test or program that was checked (no value known to be affected).
-  **Parallel grid filling (2026-11-28):** `NUCQCD_CORES=N` (or `GlauberThickGridCommon::setProcesses(N)`, default 1) computes the grid points of
+  **Parallel grid filling (2026-11-28):** `NUCQCD_CORES=N` (or `GlauberThickGridCommon::setProcesses(N)`, default 4 since the author chose it, `NUCQCD_CORES=1` for one process) computes the grid points of
   `GlauberGridThick` and `GlauberDecayGridThick` in N processes. Processes, not threads: the integrands read the hit point from members of
   the grid and of the particles and `FsiCorrelator` keeps its interpolation indices in members, so one object cannot be shared by threads; a
   forked worker has its own copy (`Tools/Core/ForkPool.hpp`, `run_forked`: the calling process and N-1 children get the points of a slice of constant r
@@ -906,8 +906,7 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   `GlauberDecayGridThick` 24 x 12 x 4, 12 logical cores): 12.3 s, 3.4 s (4 processes), 1.9 s (12 processes). Caveats: output of workers to cout/cerr appears but the
   members they change (hit point, interpolation state) stay in the worker; the memory is that of the process (copy on write); a worker that dies is an exception in the
   parent. **Not done:** the thin `GlauberGrid`, `OneGlauberGrid`, `ROMEAGrid` and `DistMomDistrGrid` (the same pattern, the last is the one the rho
-  programs spend most of their time in per the note of `docs/rho_jacobian.md` section 6: not measured here), and the default is 1 (the author decides
-  whether it should be the number of cores). Tests: `unit_fork_pool`, `reg_glauber_parallel` (slow).
+  programs spend most of their time in per the note of `docs/rho_jacobian.md` section 6: not measured here), and the default of 4 is the author's choice (not the number of cores). Tests: `unit_fork_pool`, `reg_glauber_parallel` (slow).
 - [x] **Remove the integrators `rombergerN` and `cube_romb`?** (`rombergerN` removed 2026-11-25, #82; `cube_romb` stays) (added 2026-11-23). The author
   remembers the adaptive integrators doing better, especially for multidimensional integrands with
   non-trivial boundaries or cuts inside the integrand. **Benchmark done 2026-11-23

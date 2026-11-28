@@ -69,6 +69,8 @@ TEST_CASE("run_forked adds up the statistics of cube_adaptive of the children", 
 
 TEST_CASE("default_processes reads NUCQCD_CORES", "[forkpool]") {
   unsetenv("NUCQCD_CORES");
+  CHECK(default_processes() == 4);
+  setenv("NUCQCD_CORES", "1", 1);
   CHECK(default_processes() == 1);
   setenv("NUCQCD_CORES", "4", 1);
   CHECK(default_processes() == 4);

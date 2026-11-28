@@ -19,7 +19,7 @@ namespace nucqcd {
 
 int default_processes() {
   const char *v = std::getenv("NUCQCD_CORES");
-  const int n = v ? std::atoi(v) : 1;
+  const int n = v ? std::atoi(v) : 4;
   return n > 1 ? n : 1;
 }
 

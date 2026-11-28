@@ -66,7 +66,7 @@ public:
    * off axis, the cap on the number of evaluations is reached, and errors of a few 1e-3 at precision 1e-3; for comparisons) */
   void setUseTiltedFrame(bool use) {useTiltedFrame = use;}
   bool getUseTiltedFrame() const {return useTiltedFrame;} /*!< see setUseTiltedFrame */
-  /*! the number of processes that compute the grid points (default: NUCQCD_CORES from the environment, else 1): the points of a slice of
+  /*! the number of processes that compute the grid points (default: NUCQCD_CORES from the environment, else 4): the points of a slice of
    * constant r are dealt out to forked worker processes (run_forked), the grid is the same as with one process */
   void setProcesses(int n) {processes = n < 1 ? 1 : n;}
   int getProcesses() const {return processes;} /*!< see setProcesses */

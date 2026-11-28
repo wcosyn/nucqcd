@@ -10,8 +10,8 @@
 
 namespace nucqcd {
 
-/*! the number of worker processes the grid computations use by default: the environment variable NUCQCD_CORES (at least 1),
- * 1 (no extra processes) if it is not set */
+/*! the number of worker processes the grid computations use by default: the environment variable NUCQCD_CORES (at least 1;
+ * NUCQCD_CORES=1 computes in one process), 4 if it is not set */
 int default_processes();
 
 /*! Runs ntasks independent tasks in up to `processes` processes: the calling process and processes-1 forked children.
