@@ -249,23 +249,7 @@ void GlauberThickGridCommon::integrateTilted(int proton, TiltedIntegrand f, int 
   F.grid = this;
   F.proton = proton;
   F.f = f;
-  const double e[3] = {part.getEx(), part.getEy(), part.getEz()};
-  const double *hb = part.getHitbvec();
-  const double norm = part.getHitbnorm();
-  if (norm > 1.E-10) {
-    for (int i = 0; i < 3; i++) F.frame.u[i] = hb[i] / norm;
-  }
-  else {  // any direction perpendicular to e
-    double a[3] = {1., 0., 0.};
-    if (std::fabs(e[0]) > 0.9) {a[0] = 0.; a[1] = 1.;}
-    const double dot = a[0] * e[0] + a[1] * e[1] + a[2] * e[2];
-    double n2 = 0.;
-    for (int i = 0; i < 3; i++) {F.frame.u[i] = a[i] - dot * e[i]; n2 += F.frame.u[i] * F.frame.u[i];}
-    for (int i = 0; i < 3; i++) F.frame.u[i] /= std::sqrt(n2);
-  }
-  F.frame.w[0] = e[1] * F.frame.u[2] - e[2] * F.frame.u[1];
-  F.frame.w[1] = e[2] * F.frame.u[0] - e[0] * F.frame.u[2];
-  F.frame.w[2] = e[0] * F.frame.u[1] - e[1] * F.frame.u[0];
+  part.getTiltedFrame(F.frame.u, F.frame.w);
   // the particle scatters on the nucleons it still has to pass (z > hitz), or has passed (an incoming one)
   numint::array < double, 3 > lower = { {1.E-06, part.getIncoming() ? -range : part.getHitz(), 0.} };
   numint::array < double, 3 > upper = { {range, part.getIncoming() ? part.getHitz() : range, 2. * PI} };

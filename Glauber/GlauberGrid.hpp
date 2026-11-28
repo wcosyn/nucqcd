@@ -62,6 +62,14 @@ public:
   * 1: RMSGA+CT <BR>
   */  
   virtual void print_grid(int gridindex);
+
+  /*! use the coordinates around the momentum of the particle (FastParticle::getTiltedFrame) for a single particle (default), or the
+   * spherical coordinates of the lab for it like for several particles (the code until 2026-11: slow, the cap on the number of
+   * evaluations is reached off axis; for comparisons). In the coordinates of the particle the step of the Glauber phase is a limit
+   * of the z integral and the profile function a Gaussian in b, as for GlauberThickGridCommon::integrateTilted. */
+  void setUseTiltedFrame(bool use) {useTiltedFrame = use;}
+  bool getUseTiltedFrame() const {return useTiltedFrame;} /*!< see setUseTiltedFrame */
+  unsigned getEvalCount() const {return evalCount;} /*!< number of integrand evaluations of the last tilted integration (diagnostics) */
   
 protected:
   std::vector<std::vector<Grid3D<std::complex<double> > > > fsi_grid; /*!< grid that contains the fsi factor, `[shell][m][r][cos theta][phi]` (m: the positive values only, one value for the last shell, that of all the nucleons) */
@@ -69,6 +77,20 @@ protected:
     
   
 private:
+  bool useTiltedFrame = true; /*!< see setUseTiltedFrame */
+  unsigned evalCount = 0; /*!< see getEvalCount */
+  /*! the integral of the weight (squared radial wave functions times the angular part) over the whole nucleus for a shell and m,
+   * which does not depend on the hit point or the particle; computed on first use */
+  double wfNorm(int level, int mm);
+  std::vector<std::vector<double> > wfnorm; /*!< cache of wfNorm, [shell][m], negative: not computed yet */
+  /*! the integrals over the nucleons the particle still has to pass (the ones it has passed for an incoming one) of the weight times
+   * the profile function (ret[0]) and the same times the CT factor (ret[1]), in the coordinates around the momentum of the single particle */
+  void integrateTilted(int level, int mm, std::vector<double> &ret);
+  /*! the FSI factor and the FSI+CT factor (only the latter if onlyCt) of one shell and m for a single particle, from integrateTilted */
+  void calcTilted(const int i, const int j, const int k, int level, int mm, bool onlyCt);
+  struct Ftor_tilted; /*!< integrator functor of the coordinates around the momentum */
+  static void klaas_tilted(numint::vector_d &res, double b, double z, double phi, GlauberGrid &grid, int level, int mm, const double u[3], const double w[3]);
+
 
 /*! set filenames of the grids, includes "Gl" prefix 
    *\param dir dir where all input/output is located */ 

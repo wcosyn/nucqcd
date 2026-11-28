@@ -546,6 +546,26 @@ const double FastParticle::epsn_array[] = { 0.220782, 0.39322, 0.489897, 0.52835
   -0.140711, -0.139723, -0.138717, -0.137694, -0.136653, -0.135594, -0.134519, -0.133427, -0.132319, -0.131194,
   -0.130053} ;
 
+void FastParticle::getTiltedFrame(double u[3], double w[3]) const {
+  const double e[3] = {getEx(), getEy(), getEz()};
+  const double *hb = getHitbvec();
+  const double norm = getHitbnorm();
+  if (norm > 1.E-10) {
+    for (int i = 0; i < 3; i++) u[i] = hb[i] / norm;
+  }
+  else {  // any direction perpendicular to e
+    double a[3] = {1., 0., 0.};
+    if (std::fabs(e[0]) > 0.9) {a[0] = 0.; a[1] = 1.;}
+    const double dot = a[0] * e[0] + a[1] * e[1] + a[2] * e[2];
+    double n2 = 0.;
+    for (int i = 0; i < 3; i++) {u[i] = a[i] - dot * e[i]; n2 += u[i] * u[i];}
+    for (int i = 0; i < 3; i++) u[i] /= std::sqrt(n2);
+  }
+  w[0] = e[1] * u[2] - e[2] * u[1];
+  w[1] = e[2] * u[0] - e[0] * u[2];
+  w[2] = e[0] * u[1] - e[1] * u[0];
+}
+
 }  // namespace nucqcd
 
   

@@ -69,7 +69,7 @@ quadrature and cut edges, not the Jacobian).
      NaN at the corner of the nucleon grid fixed, see the item).
 2. **Glauber grids:** the off-axis speed is done for the thick grids (#97: the integrals in the frame of the particle; values
    changed by up to a few 1e-3, towards the converged value). Open: filling grid points in parallel (needs the hit point out of the
-   members), the thin `GlauberGrid` (not converted, see the item), the missing SRC normalization term on the z axis (see the item: at most ~2e-3 for carbon with the production correlation grid, quantified 2026-11-28).
+   members), the missing SRC normalization term on the z axis (see the item: at most ~2e-3 for carbon with the production correlation grid, quantified 2026-11-28).
    The hierarchy dedup is done (#77, #92, #93, #94);
    only the named `printFsi_*_grid` functions are left, low priority.
 3. **Smaller items:** other integration algorithms in `numint::cube` (step 6, optional part 3), the hard-coded absolute paths in some programs (step 6, copy-paste leftovers), the longest files of the libraries other than `Glauber/` (see the item on long files, step 6),
@@ -884,8 +884,20 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   is within what the interpolation and the integrator stop allow); with a coarse 12 x 6 correlation grid (what the small test grids
   give) it is 0.99-1.018. So the 1e-2 of the first estimate was the coarse correlation grid, and the on-axis SRC grids that are
   computed with the production correlation grid omit N with an effect of at most ~2e-3 (carbon only checked). Replacing the 1 by N would cost
-  an extra integral per grid point and change the on-axis SRC values by that much; not done, the author decides; (4) the thin `GlauberGrid` has the same lab-coordinate integrand with the single-particle wavefunction as weight
-  and was not converted (its test takes 20 s).
+  an extra integral per grid point and change the on-axis SRC values by that much; not done, the author decides; (4) ~~the thin `GlauberGrid` has the same lab-coordinate integrand with the single-particle wavefunction as weight
+  and was not converted~~ **converted 2026-11-28** (see below).
+  **Thin `GlauberGrid` in the frame of the particle (2026-11-28):** `GlauberGrid` (the thin nucleus, single-particle wave function as
+  weight, one integral per shell and m) integrates a single particle off the z axis in the coordinates (b, z, phi) around its momentum, like the
+  thick grids (`GlauberGrid::integrateTilted`, `setUseTiltedFrame(false)` gives the old lab integration). The integral of weight * (1 - temp) becomes
+  W - amplitude * (integral over the nucleons that are passed of weight * profile), where W (the integral of the weight over the whole nucleus,
+  independent of the hit point) is computed once per shell and m at 1e-8; the weight per dr dcos(theta) dphi of the lab becomes weight * b / r^2 with
+  the lab cos(theta) = (z component of the point) / r. The frame construction moved to `FastParticle::getTiltedFrame` and is shared with
+  the thick grids. Measured (carbon 4 x 4 x 3 grid, 1500 MeV proton and a 2000 MeV rho at 0.5 rad, `cube_adaptive` 1e-3): 0.5 s instead of 14-19 s;
+  against a 1e-7 reference the new grid is off by at most 9e-5, the lab one by 3.5e-3 (it reaches the cap on the number of evaluations).
+  The value changes of the `GG_off` entries of `reg_glauber_variants` (up to 3e-3) are the error of the old version; grid files in `share/grids` computed
+  by the thin grid off axis before this are not recomputed (delete them). New test case in `reg_glauber_tilted`. **A bug on the way** (in the old lab path of
+  `calcGlauberphasesCt`, the CT-only grid of the thin `GlauberGrid`): it integrated a result vector of size 1 but stored `ret[2]`, an out-of-bounds read;
+  now `ret[0]`. The CT-only path is not used by any test or program that was checked (no value known to be affected).
 - [x] **Remove the integrators `rombergerN` and `cube_romb`?** (`rombergerN` removed 2026-11-25, #82; `cube_romb` stays) (added 2026-11-23). The author
   remembers the adaptive integrators doing better, especially for multidimensional integrands with
   non-trivial boundaries or cuts inside the integrand. **Benchmark done 2026-11-23
