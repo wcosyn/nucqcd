@@ -69,7 +69,7 @@ quadrature and cut edges, not the Jacobian).
      NaN at the corner of the nucleon grid fixed, see the item).
 2. **Glauber grids:** the off-axis speed is done for the thick grids (#97: the integrals in the frame of the particle; values
    changed by up to a few 1e-3, towards the converged value). Open: filling grid points in parallel (needs the hit point out of the
-   members), the thin `GlauberGrid` (not converted, see the item), the missing SRC normalization term on the z axis (see the item).
+   members), the thin `GlauberGrid` (not converted, see the item), the missing SRC normalization term on the z axis (see the item: at most ~2e-3 for carbon with the production correlation grid, quantified 2026-11-28).
    The hierarchy dedup is done (#77, #92, #93, #94);
    only the named `printFsi_*_grid` functions are left, low priority.
 3. **Smaller items:** other integration algorithms in `numint::cube` (step 6, optional part 3), the hard-coded absolute paths in some programs (step 6, copy-paste leftovers), the longest files of the libraries other than `Glauber/` (see the item on long files, step 6),
@@ -878,8 +878,13 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   all grid points independent, about 8x on 8 cores, values unchanged); (2) N does not depend on phi of the hit point or the particle, so one integral per (r, cos theta) and proton
   would do instead of one per grid point (5x fewer in the 120 x 36 x 5 grid; most of the 3.2 s above); (3) **the SRC variants for a particle along z omit N**:
   they use `1 - amplitude * integral` where the off-axis (old and new) formula has `N - amplitude * integral`; N * (correlation grid at the hit point)
-  differs from 1 by about 1e-2 at some points (the 8.5e-3 above), so the on-axis SRC grids may be off by that much: to quantify and, with the author's OK, fix
-  (changes values of A(e,e'p) with SRC); (4) the thin `GlauberGrid` has the same lab-coordinate integrand with the single-particle wavefunction as weight
+  differs from 1 by about 1e-2 at some points (the 8.5e-3 above), so the on-axis SRC grids may be off by that much: **quantified 2026-11-28, no fix needed with the production grid:** N * src(hit point), computed with
+  a scratch program (carbon, the 90 x 90 correlation grid of `share/input`, `cube_adaptive` 1e-6, 8 hit points
+  r = 0.5-3.5 fm, cos theta = 0 and 0.8, protons and neutrons) is 0.9995-1.0017 (largest deviation 1.7e-3, which
+  is within what the interpolation and the integrator stop allow); with a coarse 12 x 6 correlation grid (what the small test grids
+  give) it is 0.99-1.018. So the 1e-2 of the first estimate was the coarse correlation grid, and the on-axis SRC grids that are
+  computed with the production correlation grid omit N with an effect of at most ~2e-3 (carbon only checked). Replacing the 1 by N would cost
+  an extra integral per grid point and change the on-axis SRC values by that much; not done, the author decides; (4) the thin `GlauberGrid` has the same lab-coordinate integrand with the single-particle wavefunction as weight
   and was not converted (its test takes 20 s).
 - [x] **Remove the integrators `rombergerN` and `cube_romb`?** (`rombergerN` removed 2026-11-25, #82; `cube_romb` stays) (added 2026-11-23). The author
   remembers the adaptive integrators doing better, especially for multidimensional integrands with
