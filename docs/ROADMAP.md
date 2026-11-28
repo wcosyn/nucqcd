@@ -68,8 +68,7 @@ quadrature and cut edges, not the Jacobian).
    - ~~the **PARTONS setup** on the second computer~~ (2026-11-27: the VGG99 PDF set was never given to PARTONS v5, fixed; the
      NaN at the corner of the nucleon grid fixed, see the item).
 2. **Glauber grids:** the off-axis speed is done for the thick grids (#97: the integrals in the frame of the particle; values
-   changed by up to a few 1e-3, towards the converged value). Open: filling grid points in parallel (needs the hit point out of the
-   members), the missing SRC normalization term on the z axis (see the item: at most ~2e-3 for carbon with the production correlation grid, quantified 2026-11-28).
+   changed by up to a few 1e-3, towards the converged value). Parallel filling is done for the thick grids (2026-11-28, `NUCQCD_CORES`, see the item); open: the same for the thin `GlauberGrid`, `OneGlauberGrid`, `ROMEAGrid`, `DistMomDistrGrid`, the missing SRC normalization term on the z axis (see the item: at most ~2e-3 for carbon with the production correlation grid, quantified 2026-11-28).
    The hierarchy dedup is done (#77, #92, #93, #94);
    only the named `printFsi_*_grid` functions are left, low priority.
 3. **Smaller items:** other integration algorithms in `numint::cube` (step 6, optional part 3), the hard-coded absolute paths in some programs (step 6, copy-paste leftovers), the longest files of the libraries other than `Glauber/` (see the item on long files, step 6),
@@ -874,8 +873,7 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   the references of the off-axis entries of `reg_glauber_grid` and `reg_glauber_variants` were regenerated (largest differences 1e-3 absolute in the former, 9e-5 in the latter; the entries on the z axis and
   of the thin grid did not move).
   **Grid files in `share/grids` computed off axis before this are not recomputed** (the file name does not record the physics): delete them to get the new values.
-  **Open leads:** (1) filling grid points in parallel (the integrands still read the hit point from members of the grid and of the particle; it would be
-  all grid points independent, about 8x on 8 cores, values unchanged); (2) N does not depend on phi of the hit point or the particle, so one integral per (r, cos theta) and proton
+  **Open leads:** (1) ~~filling grid points in parallel~~ **done 2026-11-28 for the thick grids** (see below); (2) N does not depend on phi of the hit point or the particle, so one integral per (r, cos theta) and proton
   would do instead of one per grid point (5x fewer in the 120 x 36 x 5 grid; most of the 3.2 s above); (3) **the SRC variants for a particle along z omit N**:
   they use `1 - amplitude * integral` where the off-axis (old and new) formula has `N - amplitude * integral`; N * (correlation grid at the hit point)
   differs from 1 by about 1e-2 at some points (the 8.5e-3 above), so the on-axis SRC grids may be off by that much: **quantified 2026-11-28, no fix needed with the production grid:** N * src(hit point), computed with
@@ -898,6 +896,18 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   by the thin grid off axis before this are not recomputed (delete them). New test case in `reg_glauber_tilted`. **A bug on the way** (in the old lab path of
   `calcGlauberphasesCt`, the CT-only grid of the thin `GlauberGrid`): it integrated a result vector of size 1 but stored `ret[2]`, an out-of-bounds read;
   now `ret[0]`. The CT-only path is not used by any test or program that was checked (no value known to be affected).
+  **Parallel grid filling (2026-11-28):** `NUCQCD_CORES=N` (or `GlauberThickGridCommon::setProcesses(N)`, default 1) computes the grid points of
+  `GlauberGridThick` and `GlauberDecayGridThick` in N processes. Processes, not threads: the integrands read the hit point from members of
+  the grid and of the particles and `FsiCorrelator` keeps its interpolation indices in members, so one object cannot be shared by threads; a
+  forked worker has its own copy (`Tools/Core/ForkPool.hpp`, `run_forked`: the calling process and N-1 children get the points of a slice of constant r
+  round robin and return the results through shared memory; the statistics of `cube_adaptive` are added up and its warning is printed once by the parent).
+  `constructGrids` was restructured into slices of constant r (the threshold and the symmetry copies act between slices as before, so the grids do not change:
+  serial results and all tests are unchanged, and the grid files of 1, 4, 8 and 12 processes are identical byte for byte). Measured (carbon, rho,
+  `GlauberDecayGridThick` 24 x 12 x 4, 12 logical cores): 12.3 s, 3.4 s (4 processes), 1.9 s (12 processes). Caveats: output of workers to cout/cerr appears but the
+  members they change (hit point, interpolation state) stay in the worker; the memory is that of the process (copy on write); a worker that dies is an exception in the
+  parent. **Not done:** the thin `GlauberGrid`, `OneGlauberGrid`, `ROMEAGrid` and `DistMomDistrGrid` (the same pattern, the last is the one the rho
+  programs spend most of their time in per the note of `docs/rho_jacobian.md` section 6: not measured here), and the default is 1 (the author decides
+  whether it should be the number of cores). Tests: `unit_fork_pool`, `reg_glauber_parallel` (slow).
 - [x] **Remove the integrators `rombergerN` and `cube_romb`?** (`rombergerN` removed 2026-11-25, #82; `cube_romb` stays) (added 2026-11-23). The author
   remembers the adaptive integrators doing better, especially for multidimensional integrands with
   non-trivial boundaries or cuts inside the integrand. **Benchmark done 2026-11-23

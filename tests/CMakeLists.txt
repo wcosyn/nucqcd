@@ -94,6 +94,7 @@ nucqcd_add_test(unit_pair            DIR unit LABEL unit LINK ToolsWaveFunctions
 target_include_directories(unit_pair PRIVATE ${NUCQCD_TWONUCL_DIR})
 nucqcd_add_test(unit_constants       DIR unit LABEL unit LINK ToolsCore cuba)
 nucqcd_add_test(unit_grid3d          DIR unit LABEL unit LINK ToolsCore cuba)
+nucqcd_add_test(unit_fork_pool       DIR unit LABEL unit LINK ToolsCore cuba)
 nucqcd_add_test(unit_meanfield       DIR unit LABEL unit LINK Glauber cuba)
 nucqcd_add_test(unit_ownership       DIR unit LABEL unit LINK DIS cuba)
 nucqcd_add_test(unit_errors          DIR unit LABEL unit LINK Knockout ToolsStructureFunctions cuba)
@@ -116,4 +117,5 @@ nucqcd_add_test(reg_glauber_points    DIR regression LABEL regression LINK Glaub
 nucqcd_add_test(reg_glauber_grid      DIR regression LABEL slow LINK Knockout cuba TIMEOUT 1800)
 nucqcd_add_test(reg_glauber_variants  DIR regression LABEL slow LINK Knockout cuba TIMEOUT 1800)
 nucqcd_add_test(reg_glauber_tilted    DIR regression LABEL slow LINK Knockout cuba TIMEOUT 1800)
+nucqcd_add_test(reg_glauber_parallel  DIR regression LABEL slow LINK Knockout cuba TIMEOUT 1800)
 nucqcd_add_test(reg_distmomdistr_pw   DIR regression LABEL regression LINK Glauber cuba)

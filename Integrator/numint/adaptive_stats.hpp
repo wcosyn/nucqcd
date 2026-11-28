@@ -88,6 +88,23 @@ inline void adaptive_record(unsigned fdim, const double *val, const double *err,
   }
 }
 
+/// Fold in the worst error and the largest maxEval of calls that were made in other processes (the counts are added by the
+/// caller) and print the warning once, like adaptive_record, unless it is silenced or already printed.
+inline void adaptive_merge(double worst, unsigned maxEval) {
+  AdaptiveStats &s = adaptive_stats();
+  double old = s.worst_rel_error.load();
+  while (worst > old && !s.worst_rel_error.compare_exchange_weak(old, worst)) {}
+  unsigned oldm = s.max_eval_seen.load();
+  while (maxEval > oldm && !s.max_eval_seen.compare_exchange_weak(oldm, maxEval)) {}
+  if (s.warn && !s.warned.exchange(true)) {
+    std::fprintf(stderr,
+                 "warning: numint::cube_adaptive stopped at maxEval=%u without reaching the requested precision "
+                 "(estimated relative error %g, in a worker process). The result is only as accurate as that estimate. "
+                 "This warning is printed once; totals are in numint::adaptive_stats() and in the RunLog footer.\n",
+                 maxEval, worst);
+  }
+}
+
 }  // namespace numint
 
 #endif

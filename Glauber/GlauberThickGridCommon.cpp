@@ -1,6 +1,7 @@
 #include <Glauber/GlauberThickGridCommon.hpp>
 
 #include <Tools/Core/ErrorMessage.hpp>
+#include <Tools/Core/ForkPool.hpp>
 #include <Integrator/numint/cube.hpp>
 #include <Tools/Core/constants.hpp>
 
@@ -83,69 +84,116 @@ bool GlauberThickGridCommon::closeToOne(bool ctOnly, int i, int j, int k) const 
 void GlauberThickGridCommon::constructAllGrids() { constructGrids(false); }
 void GlauberThickGridCommon::constructCtGrid() { constructGrids(true); }
 
+void GlauberThickGridCommon::setHitPoint(int i, int j, int k) {
+  r_hit = float(i) * getPnucleus()->getRange() / getRgrid();
+  costheta_hit = -2. * j / getCthgrid() + 1.;
+  sintheta_hit = sqrt(1. - costheta_hit * costheta_hit);
+  phi_hit = (getAllinplane() ? 1. : 2.) * PI * k / getPhigrid();
+  if (std::isnan(phi_hit)) phi_hit = 0.;
+  sincos(phi_hit, &sinphi_hit, &cosphi_hit);
+  for (size_t it = 0; it < getParticles().size(); it++) {
+    getParticles()[it].setHitcoord(r_hit, costheta_hit, sintheta_hit, cosphi_hit, sinphi_hit);
+  }
+}
+
 void GlauberThickGridCommon::constructGrids(bool ctOnly) {
-  // The loops over the grid points. A point where all factors are within 1e-6 of one (the "threshold") makes
-  // the points at larger r with the same angles one too, which saves computing time; the point at r = 0
-  // and the points along the z axis (cos theta = +-1) are copied to all angles.
-  std::vector<std::vector<int> > treshold(getCthgrid() + 1, std::vector<int>(getPhigrid() + 1, 0));
+  // The loops over the grid points, one slice of constant r at a time. A point where all factors are within 1e-6 of one (the
+  // "threshold") makes the points at larger r with the same angles one too, which saves computing time; the point at r = 0
+  // and the points along the z axis (cos theta = +-1) are computed for one phi and copied to all of them.
+  // The points of a slice do not depend on each other, so they are computed by up to `processes` processes (run_forked);
+  // the threshold only acts from the next slice on.
+  const int cth = getCthgrid(), nphi = getPhigrid();
+  std::vector<std::vector<int> > treshold(cth + 1, std::vector<int>(nphi + 1, 0));
+  const size_t nvalues = size_t(variants) * 2 * (ctOnly ? 1 : 2) * 2;  // complex values of a grid point in all arrays
 
   for (int i = 0; i <= getRgrid(); i++) {
-    r_hit = float(i) * getPnucleus()->getRange() / getRgrid();
-    for (int j = 0; j <= getCthgrid(); j++) {
-      costheta_hit = -2. * j / getCthgrid() + 1.;
-      sintheta_hit = sqrt(1. - costheta_hit * costheta_hit);
-      for (int k = 0; k <= getPhigrid(); k++) {
-        phi_hit = (getAllinplane() ? 1. : 2.) * PI * k / getPhigrid();
-        if (std::isnan(phi_hit)) phi_hit = 0.;
-        sincos(phi_hit, &sinphi_hit, &cosphi_hit);
-        if (treshold[j][k] == 0) {  // if treshold is true, we're close enough to one and we don't have to compute everything again and again
-          for (size_t it = 0; it < getParticles().size(); it++) {
-            getParticles()[it].setHitcoord(r_hit, costheta_hit, sintheta_hit, cosphi_hit, sinphi_hit);
+    // the points that are computed, and the ones that are one already
+    std::vector<std::pair<int, int> > tasks, ones;
+    if (i == 0) tasks.push_back({0, 0});  // all other points of r = 0 are copies
+    else {
+      for (int j = 0; j <= cth; j++) {
+        const bool pole = (j == 0 || j == cth);
+        for (int k = 0; k <= nphi; k++) {
+          if (treshold[j][k] == 0) {
+            tasks.push_back({j, k});
+            if (pole) break;  // the other phi are copies
           }
-          if (ctOnly) calcGlauberphasesCt(i, j, k);
-          else calcGlauberphasesBoth(i, j, k);
+          else ones.push_back({j, k});
+        }
+      }
+    }
+    run_forked(tasks.size(), processes, nvalues,
+               [&](size_t t, double *out) {
+                 setHitPoint(i, tasks[t].first, tasks[t].second);
+                 if (ctOnly) calcGlauberphasesCt(i, tasks[t].first, tasks[t].second);
+                 else calcGlauberphasesBoth(i, tasks[t].first, tasks[t].second);
+                 packPoint(ctOnly, i, tasks[t].first, tasks[t].second, out);
+               },
+               [&](size_t t, const double *in) { unpackPoint(ctOnly, i, tasks[t].first, tasks[t].second, in); });
 
-          if (closeToOne(ctOnly, i, j, k)) {
-            treshold[j][k] = 1;
-            if (j == 0 || j == getCthgrid()) {
-              for (int ll = 1; ll <= getPhigrid(); ll++) treshold[j][ll] = 1;
-            }
-          }
-          // r=0 symmetry shortcut
-          // (j and k are the variables of the loops above: the loops end after this, as they always did)
-          if (i == 0) {
-            for (j = 0; j <= getCthgrid(); j++) {
-              for (k = 0; k <= getPhigrid(); k++) {
-                for (int src = 0; src < variants; src++) {
-                  for (int proton = 0; proton < 2; proton++) {
-                    if (!ctOnly) fsi_grid[src][proton][i][j][k] = fsi_grid[src][proton][0][0][0];
-                    fsi_ct_grid[src][proton][i][j][k] = fsi_ct_grid[src][proton][0][0][0];
-                  }
-                }
-              }
-            }
-          }
-          // theta=0 or Pi symmetry shortcut
-          else if (j == 0 || j == getCthgrid()) {
-            for (k = 1; k <= getPhigrid(); k++) {
-              for (int src = 0; src < variants; src++) {
-                for (int proton = 0; proton < 2; proton++) {
-                  if (!ctOnly) fsi_grid[src][proton][i][j][k] = fsi_grid[src][proton][i][j][0];
-                  fsi_ct_grid[src][proton][i][j][k] = fsi_ct_grid[src][proton][i][j][0];
-                }
+    for (const auto &task : tasks) {
+      const int j = task.first, k = task.second;
+      if (closeToOne(ctOnly, i, j, k)) {
+        treshold[j][k] = 1;
+        if (j == 0 || j == cth) {
+          for (int ll = 1; ll <= nphi; ll++) treshold[j][ll] = 1;
+        }
+      }
+      if (i == 0) {  // r=0 symmetry shortcut
+        for (int jj = 0; jj <= cth; jj++) {
+          for (int kk = 0; kk <= nphi; kk++) {
+            for (int src = 0; src < variants; src++) {
+              for (int proton = 0; proton < 2; proton++) {
+                if (!ctOnly) fsi_grid[src][proton][i][jj][kk] = fsi_grid[src][proton][0][0][0];
+                fsi_ct_grid[src][proton][i][jj][kk] = fsi_ct_grid[src][proton][0][0][0];
               }
             }
           }
         }
-        // treshold reached, fill with 1s
-        else {
-          for (int s = 0; s < variants; s++) {
-            for (int mm = 0; mm < 2; mm++) {
-              if (!ctOnly) fsi_grid[s][mm][i][j][k] = 1.;
-              fsi_ct_grid[s][mm][i][j][k] = 1.;
+      }
+      else if (j == 0 || j == cth) {  // theta=0 or Pi symmetry shortcut
+        for (int kk = 1; kk <= nphi; kk++) {
+          for (int src = 0; src < variants; src++) {
+            for (int proton = 0; proton < 2; proton++) {
+              if (!ctOnly) fsi_grid[src][proton][i][j][kk] = fsi_grid[src][proton][i][j][0];
+              fsi_ct_grid[src][proton][i][j][kk] = fsi_ct_grid[src][proton][i][j][0];
             }
           }
         }
+      }
+    }
+    // treshold reached, fill with 1s
+    for (const auto &one : ones) {
+      for (int s = 0; s < variants; s++) {
+        for (int mm = 0; mm < 2; mm++) {
+          if (!ctOnly) fsi_grid[s][mm][i][one.first][one.second] = 1.;
+          fsi_ct_grid[s][mm][i][one.first][one.second] = 1.;
+        }
+      }
+    }
+  }
+}
+
+void GlauberThickGridCommon::packPoint(bool ctOnly, int i, int j, int k, double *out) const {
+  for (const auto *array : {&fsi_grid, &fsi_ct_grid}) {
+    if (ctOnly && array == &fsi_grid) continue;
+    for (int src = 0; src < variants; src++) {
+      for (int proton = 0; proton < 2; proton++) {
+        const std::complex<double> v = (*array)[src][proton][i][j][k];
+        *out++ = v.real();
+        *out++ = v.imag();
+      }
+    }
+  }
+}
+
+void GlauberThickGridCommon::unpackPoint(bool ctOnly, int i, int j, int k, const double *in) {
+  for (auto *array : {&fsi_grid, &fsi_ct_grid}) {
+    if (ctOnly && array == &fsi_grid) continue;
+    for (int src = 0; src < variants; src++) {
+      for (int proton = 0; proton < 2; proton++) {
+        (*array)[src][proton][i][j][k] = std::complex<double>(in[0], in[1]);
+        in += 2;
       }
     }
   }
