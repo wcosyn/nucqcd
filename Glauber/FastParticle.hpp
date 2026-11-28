@@ -197,6 +197,13 @@ public:
    */
   double getCTsigma(double zmom) const;
 
+  /*! the transverse unit vectors of the coordinates around the momentum of the particle that the Glauber grids use for a single
+   * particle off the z axis (GlauberThickGridCommon::TiltedFrame, GlauberGrid): cylindrical (b, z, phi) with the z axis along the
+   * momentum, b along u for phi = 0
+   * \param u [out] unit vector along the b vector of the hit point (any perpendicular one if that is zero)
+   * \param w [out] unit vector perpendicular to the momentum and to u */
+  void getTiltedFrame(double u[3], double w[3]) const;
+
   /*! for CT calc including decay, return ratio between sigma_eff and regular sigma
    * \param zmom distance along path of outgoing particle
    * \param level selects level in nucleus

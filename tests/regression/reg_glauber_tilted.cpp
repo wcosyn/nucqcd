@@ -1,5 +1,5 @@
 // Regression [slow]: the integrals of the thick Glauber grids for a single particle off the z axis are done in the
-// coordinates around its momentum (GlauberThickGridCommon::integrateTilted, the default) instead of in the spherical coordinates
+// coordinates around its momentum (GlauberThickGridCommon::integrateTilted, GlauberGrid::integrateTilted, the default) instead of in the spherical coordinates
 // of the lab. Both are the same integral: the grids must agree within the integration precision (the lab version at the
 // precision asked for here has errors of a few 1e-4 on these tiny grids and hits the cap on the number of evaluations on
 // larger ones). The tilted one is also much faster: it needs a second or less here.
@@ -7,6 +7,7 @@
 
 #include <Glauber/FastParticle.hpp>
 #include <Glauber/GlauberDecayGridThick.hpp>
+#include <Glauber/GlauberGrid.hpp>
 #include <Glauber/GlauberGridThick.hpp>
 #include <Glauber/MeanFieldNucleusThick.hpp>
 
@@ -102,4 +103,25 @@ TEST_CASE("Tilted frame: an incoming particle", "[glauber][tilted]") {
     remove_cache(cache);
   }
   compare(v[1], v[0], 2e-3);
+}
+
+TEST_CASE("Tilted frame and lab frame integrals agree: GlauberGrid (thin nucleus), proton and rho", "[glauber][tilted]") {
+  const std::string dir = nucqcd_test::share_dir();
+  MeanFieldNucleus carbon(MeanFieldNucleus::C, dir);
+  for (int type : {0, 4}) {
+    std::vector<std::complex<double> > v[2];
+    for (int tilted = 0; tilted < 2; tilted++) {
+      const std::string cache = fresh_cache(dir, "tilted_thin" + std::to_string(type) + std::to_string(tilted));
+      FastParticle particle(type, 0, type == 0 ? 1500. : 2000., 0.5, 0., type == 0 ? 8. : 2., type == 0 ? 0. : 145., 1., 1., dir);
+      GlauberGrid grid(4, 4, 3, &carbon, 1.E-03, IntegrationMethod::Adaptive, dir);
+      grid.setUseTiltedFrame(tilted);
+      grid.addParticle(particle);
+      grid.fillGrids();
+      v[tilted] = values(grid, 2, carbon.getRange());
+      remove_cache(cache);
+    }
+    // the lab version is the less accurate one here: against a 1e-7 reference it is off by up to 3.5e-3 (it reaches the cap on the
+    // number of evaluations), the tilted one by 1e-4 (and takes 0.5 s instead of 15 s)
+    compare(v[1], v[0], 5e-3);
+  }
 }
