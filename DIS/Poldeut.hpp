@@ -31,6 +31,16 @@ namespace nucqcd {
  * \f$ \frac{E_k}{2-\alpha_p}\,(\rho_{+1}+\rho_{-1}-2\rho_0)/6 \f$, with
  * \f$ \rho_M = \sum_{m_1 m_2} |\psi^M_{m_1 m_2}(\vec k)|^2 \f$ from DeuteronPState (checked numerically
  * for AV18, Paris and CD-Bonn; flipping the sign of W does not reproduce it).
+ *
+ * \par The three Bjorken x of the tagged deuteron
+ * (definitions by the author; the notation differs between programs, so check which one an argument is)
+ * - \f$ x_d = Q^2/(2 P_d\cdot q) \f$, the standard x of the deuteron target, support [0,1];
+ * - \f$ x = 2 x_d = Q^2/(P_d\cdot q) \f$, the rescaled x, support [0,2];
+ * - \f$ x_n = x/(2-\alpha) = Q^2/(2 p_n\cdot q) \f$, the x of the struck nucleon (\f$ \alpha \f$ of the spectator).
+ *
+ * The structure functions of the nucleon (F1, F2, g1, g1+g2) are functions of x_n.
+ * calc_dsigma_unpol takes the rescaled x (from its definition of y: \f$ x y = 2Q^2/(s-M_d^2) \f$ gives \f$ x = Q^2/(P_d\cdot q) \f$).
+ * (A function that was removed in 2026-11, calc_Double_Asymm, took \f$ 2Q^2/(P_d\cdot q) = 4x_d \f$, the convention of the 2016 draft.)
  */
 class Poldeut{
   
@@ -47,19 +57,7 @@ public:
   
   void set_S(bool s){ s_wave=s;} /*!< setter for to include s_wave or not */
   void set_D(bool d){ d_wave=d;} /*!< setter for to include d_wave or not */
-  void set_melosh(bool m) {melosh=m;} /*!< setter for to include melosh rotation or not */
 
-   /*! calculate the asymmetry F_LSL/(F_T+epsilon F_L), collinear frame, deuteron rest frame
-   * \param x [] Bjorken x defined as 2Q^2/(P_d*q)
-   * \param Q2 [MeV^2] minus virtual photon fourmomentum squared
-   * \param y [] (Pd*q)/(Pd*l_in) kinematical variable
-   * \param alpha_s [] lightcone momentum fraction defined as 2p_s^+/p_d^+
-   * \param pt [MeV] perp momentum of the tagged nucleon
-   * \param proton struck nucleon is proton [1] or neutron [0]
-   * \param[out] F_LSL structure function for pol electron and long polarized target that has no phi dep.
-   * \param[out] F_U F_U,T+epsilon F_U,L 
-   */
-  void calc_Double_Asymm(double x, double Q2, double y, double alpha_s, double pt, bool proton, double &F_LSL, double &F_U);
 
 
 /**
@@ -127,19 +125,8 @@ private:
   InterpolatingWavefunction wf; /*!< array of the wave function that gets interpolated */
   bool s_wave; /*!< include deuteron s wave */
   bool d_wave; /*!< include deuteron d wave */
-  bool melosh; /*!< include effect of melosh rotation */
   
   
-  /*! get lightcone densities that enter in the structure functions (melosh rotation not included here!!)
-   * We do include the factors E_k/alpha_i^2 here for convenience
-   * \param knorm [MeV] norm of the relative 3-momentum entering in the lc density
-   * \param ktheta [rad] angle theta of the relative 3-momentum with the spin quantization axis
-   * \param[out] rhou [MeV-3] unpolarized lightcone deuteron density (Eq C.1)
-   * \param[out] rho_l_z [MeV-3] polarized lightcone deuteron density (Eq C.4)
-   * \param[out] rho_l_x [MeV-3] polarized lightcone deuteron density (Eq C.5)
-   * \param[out] rho_tensor_u [MeV-3] tensor polarized lightcone density (Eq C.16)
-  */
-  void getDensities(double knorm, double ktheta, double &rhou, double &rho_l_z, double &rho_l_x, double &rho_tensor_u);
   
 
 
@@ -153,14 +140,6 @@ private:
    * \return [MeV^-3/2] radial d-wave W(k)
    */
   double getW(double k){ return (d_wave? wf.GetWp(k):0.);}
-  /*! carries out the melosh rotation for the lightcone densities
-   * \param k_perp [MeV] x-component of the relative lightcone momentum
-   * \param k_plus [MeV} +-component of the relative lightcone momentum
-   * \param Ek [MeV] on-shell energy of nucleon with relative lightcone three-momentum 
-   * \param[out] rho_l_z [MeV^-3] Melosh rotated polarized lightcone deuteron density (Eq 3.18)
-   * \param[out] rho_l_x [MeV^-3] Melosh rotated polarized lightcone deuteron density (Eq 3.19)
-   */ 
-  void Melosh_rot(double k_perp, double k_plus, double Ek, double &rho_l_z, double &rho_l_x); 
   
 
 };
