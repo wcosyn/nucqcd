@@ -25,7 +25,7 @@ same PR.
 | 3 | Rename the repository | ✅ done (PR #7, tagged-poldeut PRs #1 and #2) |
 | 4 | Bug fixes | ✅ done: listed bugs (PRs #8, #9, #12); found later: stale FSI+CT grid (#18), kinematics (#19, #20, #33), DoubleNModel/Pair (#21, then moved to the attic in #22), π⁻ Glauber parameters (#28), TDeuteron errors (#31), He3 spin sum (#47) and factor A in `He3Cross` (#48), `TMPI` not compiling with MPI-3 (fixed in the attic with step 6, "Retire MPI", #54), `RunLog` reading freed memory at `exit()` (#57), `cube_romb` overflow beyond 10 levels in 3D (#60). New bugs found later are added here |
 | 5 | Low-risk modernization | ✅ done: `-fopenmp`, Fortran interop (#11), constants (#13, #14), grid cache (#15–#17), ownership (#23), exceptions (#24), Doxygen (#10, #25–#30, #32, #34–#39: no warnings left) |
-| 6 | Structural refactors | 🔶 done: constants macros (#41), `NuclStructure` merge (#42), code layout (`Tools` split #52, prefixed includes and `.hpp` #53, namespace `nucqcd` #65, the `T*` classes renamed #76, the `TNamed` leftovers #78), `Model`/`Cross` renamed (#53), MPI retired (#54), integrator benchmark (#61), precision reporting (#62), integrator option 0 removed (#69), CRLF to LF (#66), long files split (#70), `GetVar*` table (#71), model names as enumerations (#72), the long `TKinematics2to3` functions split (#74) and the crash they showed fixed (#75), the thick Glauber grids deduplicated (#77); `rombergerN` removed from the libraries (#82); copy-paste comments and a duplicate header guard (#86); the integration method as an enumeration with one dispatch function (#87, #88); the Glauber abstract classes reduced from seven to two (#92); the raw grid arrays replaced by `Grid3D` and `std::vector` (#93, #94); the long Glauber files split (#96); the off-axis thick grids in the frame of the particle (#97, 20 to 100 times faster, values change by up to a few 1e-3); to do: parallel grid points, the hard-coded paths, optional other integration algorithms |
+| 6 | Structural refactors | 🔶 done: constants macros (#41), `NuclStructure` merge (#42), code layout (`Tools` split #52, prefixed includes and `.hpp` #53, namespace `nucqcd` #65, the `T*` classes renamed #76, the `TNamed` leftovers #78), `Model`/`Cross` renamed (#53), MPI retired (#54), integrator benchmark (#61), precision reporting (#62), integrator option 0 removed (#69), CRLF to LF (#66), long files split (#70), `GetVar*` table (#71), model names as enumerations (#72), the long `TKinematics2to3` functions split (#74) and the crash they showed fixed (#75), the thick Glauber grids deduplicated (#77); `rombergerN` removed from the libraries (#82); copy-paste comments and a duplicate header guard (#86); the integration method as an enumeration with one dispatch function (#87, #88); the Glauber abstract classes reduced from seven to two (#92); the raw grid arrays replaced by `Grid3D` and `std::vector` (#93, #94); the long Glauber files split (#96); the off-axis thick grids in the frame of the particle (#97, 20 to 100 times faster, values change by up to a few 1e-3); parallel grid filling (#104, #107, #114); to do: the hard-coded paths, optional other integration algorithms |
 | 7 | Unbundle Cuba and cubature | ✅ done: Cuba (#67), cubature (cubature 1.0.4 downloaded and patched; results of integrands with steps change at the 1e-6 to 1e-2 level, `-DCUBATURE_LEGACY_SPLIT=yes` reproduces the old ones) |
 | 8 | Repository README | ⬜ (last, after 9, 10 and 11) |
 | 9 | Decouple from ROOT where possible | ✅ done: phases 1–5 (#44, #45, #50, #55, #56, #58), phase 6: GPD generators (#59) and the fits on the standalone Minuit2 (#73). ROOT is only used by the test `unit_vectors` |
@@ -34,7 +34,7 @@ same PR.
 
 ## Where we are / next up
 
-*Updated 2026-11-27 (after PR #99; no PR is open).*
+*Updated 2026-11-28 (after PR #115; no PR is open).*
 
 **Done** (PRs #44-#99, details in the steps below): ROOT decoupling (ROOT is now only used by the test
 `unit_vectors`; the fits run on the standalone Minuit2, #73); LHAPDF structure functions (step 10); He3 fixes; run
@@ -57,7 +57,7 @@ the NaN at the corner of the nucleon grid, #99); the rho t/z check for carbon (#
 quadrature and cut edges, not the Jacobian); the SRC normalization on the z axis quantified (#102, at most ~2e-3 for carbon); the thin `GlauberGrid` in the frame
 of the particle (#103, 30-40x faster, `GG_off` values moved by up to 3e-3); parallel grid filling with forked workers, `NUCQCD_CORES` (default 4), for the thick grids (#104) and for `DistMomDistrGrid`, the
 dominant cost of the rho programs (#107); **an out-of-bounds read in `DistMomDistrGrid` that could put errors of up to 16% into `Rhogrid.*` cache files, fixed in #105 (delete those caches)**; the investigation of the bundled
-Fortran parametrizations against LHAPDF (item below); and the retirement of the buggy `Poldeut::calc_Double_Asymm` (#110: g1 at the wrong x, a documented x that was probably a typo; no published result depends on it; the three Bjorken x are now defined in the `Poldeut` class description); the decision to keep the bundled Alekhin, CTEQ, HMRS and GRSV codes (#111); the measurements of the pion, `OneGlauberGrid`, `ROMEAGrid` and thin `GlauberGrid` timings (#112, #113: `DistMomDistrGrid` dominates the rho and pion programs); and parallel filling of `OneGlauberGrid` and the thin `GlauberGrid` (#114, 3.1x with 4 processes, files identical). **All Glauber grid classes that matter for production now fill their points in parallel (`NUCQCD_CORES`, default 4).**
+Fortran parametrizations against LHAPDF (item below); and the retirement of the buggy `Poldeut::calc_Double_Asymm` (#110: g1 at the wrong x, a documented x that was probably a typo; no published result depends on it; the three Bjorken x are now defined in the `Poldeut` class description); the decision to keep the bundled Alekhin, CTEQ, HMRS and GRSV codes (#111); the measurements of the pion, `OneGlauberGrid`, `ROMEAGrid` and thin `GlauberGrid` timings (#112, #113: `DistMomDistrGrid` dominates the rho and pion programs); and parallel filling of `OneGlauberGrid` and the thin `GlauberGrid` (#114, 3.1x with 4 processes, files identical). **All Glauber grid classes that matter for production now fill their points in parallel (`NUCQCD_CORES`, default 4).** On 2026-11-28: the six files over 1000 lines split, and the shifted `FSI_int`/`AzzFSI_int` calls of `InclusiveCross` (Gauss and uniform variants) fixed (#115: the FSI correction of `disincGauss` +25%, `disuniform` +70% at x=0.1, Q²=5; the three files of 800-900 lines are left as they are). Remaining small items: other `numint::cube` algorithms, hard-coded absolute paths, reporting the Suave bug to the Cuba authors, `SolvePhotonAndParticle1`; last the license decision and the README.
 
 **Options for the next step** (my recommended order; the author decides):
 1. **Open leads** (step 4, "Open leads (to investigate)"):
@@ -165,7 +165,7 @@ bug-fix PRs and long before the README.
   Regenerate the notebooks from their `build_*.py` scripts rather than editing the `.ipynb` by hand.
   The commit hashes cited there stay valid.
 
-## 4. Bug fixes
+## 4. Bug fixes ✅
 
 Fix one bug per commit or PR. Each fix that changes outputs re-baselines its reference values
 deliberately and removes its `[known-bug]` tag. The fixes below were done on 2026-11-20 in one PR,
@@ -494,7 +494,7 @@ one commit per bug; no `[known-bug]` tests remain.
   - **Not verified:** the absolute normalisation of the t version was compared with the paper's Eq. (13) (it
     matches), not with an independent calculation.
 
-## 5. Low-risk modernization
+## 5. Low-risk modernization ✅
 
 - [x] **Constants:** `Tools/constants.hpp.in` defines `inline constexpr` variables in namespace
   `nucqcd` (also reachable as `nucqcd::constants::`), and the macros are aliases of them. Values are
@@ -671,7 +671,7 @@ one commit per bug; no `[known-bug]` tests remain.
       Formulas in the docs can use `amsmath` (Doxyfile `EXTRA_PACKAGES`).
     - Still open, with the README (step 8): the Doxygen main page.
 
-## 6. Structural refactors
+## 6. Structural refactors 🔶
 
 Do these one at a time, running the full test suite (including `slow`) after each.
 
@@ -1293,7 +1293,7 @@ Do these one at a time, running the full test suite (including `slow`) after eac
     should be returned, and the interplay of Cuba's forked workers (`CUBACORES`) with grids that are computed point by
     point inside loops. Not started.
 
-## 7. Unbundle Cuba and cubature
+## 7. Unbundle Cuba and cubature ✅
 
 This is a build-system change only, and the `unit_cuba` tests verify it.
 
@@ -1403,7 +1403,7 @@ Write this last, after the refactors, so it describes the final layout and uses 
     README) listing the bundled code with its license and origin, and a "License" section in the
     README (step 8).
 
-## 9. Decouple from ROOT where possible
+## 9. Decouple from ROOT where possible ✅
 
 Goal: the libraries (Tools/MePhys, Glauber, Knockout, DIS) build and run without ROOT; ROOT remains
 an optional dependency, only for the programs that need it (fits with Minuit, ROOT files and
@@ -1465,7 +1465,7 @@ standard) from everything that only computes cross sections.
    (overflow for tokens longer than 10 characters), and the token lists leaked when a format string
    was rejected. The dead, commented-out `HashName` functions are removed. Tests: `unit_stringutil`,
    and mixed-case and empty-token format strings in `unit_kinematics`.
-4. [ ] **Three- and four-vectors and Lorentz transformations.** In two parts:
+4. [x] **Three- and four-vectors and Lorentz transformations.** In two parts:
    - [x] **4a: the types and their tests** (done 2026-11-23, #55). `Tools/Core` has `nucqcd::Vector2`,
      `Vector3` (`Vector3.hpp`), `LorentzVector` (`LorentzVector.hpp`), `Rotation` and
      `LorentzRotation` (`Rotation.hpp`), with the subset of ROOT's interface that nucqcd uses (an
@@ -1522,7 +1522,7 @@ standard) from everything that only computes cross sections.
    `scripts/install_partons.sh` no longer needs ROOT for its test build. Checked: a build with
    `-DROOT_ENABLED=no`, `BUILD_PROGS` and `PARTONS_ENABLED` builds everything else, no library
    links ROOT (`readelf`), and the tests pass there too (after the `RunLog` fix, step 4).
-6. [ ] **Programs.** What is left of ROOT (inventory 2026-11-23):
+6. [x] **Programs.** What is left of ROOT (inventory 2026-11-23):
    - [x] the `diDVCS*` event generators in `progs/GPD` (done 2026-11-23, #59; author's
      decision): no ROOT left. `progs/GPD/event_random.hpp` replaces `TRandom3` and
      `TF1::GetRandom`: one `std::mt19937_64`, seeded differently for every run as ROOT's
@@ -1576,7 +1576,7 @@ standard) from everything that only computes cross sections.
 
 Phases 1 and 2 are independent and small; 3 and 4 can go in either order; 5 and 6 come last.
 
-## 10. LHAPDF interface for the nucleon structure functions
+## 10. LHAPDF interface for the nucleon structure functions ✅
 
 Add LHAPDF6 sets as a parametrization in `NucleonStructure` (and so in `NuclStructure`,
 `DeuteronStructure` and the programs that take a structure-function name), the C++ counterpart of
@@ -1628,7 +1628,7 @@ Add LHAPDF6 sets as a parametrization in `NucleonStructure` (and so in `NuclStru
   `unit_lhapdf` checks two old values at a grid node. "MSTW" and `PARTONS_ENABLED` now need LHAPDF
   (CMake stops for PARTONS without it); the install script installs the set.
 
-## 11. Run bookkeeping (provenance) for all programs
+## 11. Run bookkeeping (provenance) for all programs ✅
 
 Some programs call `Bookkeep(argc, argv, arg_names)` (`Tools/Utilfunctions`) first thing in `main`, to
 record how a result was produced. Make this better, then use it in every program.
@@ -1664,7 +1664,7 @@ argument next to a name from a string array, and the output of `git rev-parse --
    file only changes with the git state, so nothing is recompiled otherwise), plus the build type,
    compiler, flags and the ROOT, GSL and LHAPDF versions from the configuration. Tests: `unit_runlog`
    (marker, quoting, names, end written once, at `exit()` in a child process, MPI rank, build info).
-2. [ ] **Roll-out.** Done (2026-11-22, #51): `Bookkeep` replaced by `RunLog` in the 8 programs that used it
+2. [x] **Roll-out.** Done (2026-11-22, #51): `Bookkeep` replaced by `RunLog` in the 8 programs that used it
    (`poldeut`, `EMT_deut`, `b1_calc`, `pionT_calc12`, `Ca_dens`, `Nucl_dens_profile`,
    `PxPz_exp_sample`, `conv_V_test`; their "exec name" entries dropped, since `RunLog`'s names start at
    argv[1]; `poldeut` and `EMT_deut` had too few names and read past the array), and `Bookkeep`
