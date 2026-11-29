@@ -384,7 +384,7 @@ one commit per bug; no `[known-bug]` tests remain.
   **Conclusion (author): a buggy function that should not be used.** Findings before the removal, for the record: (1) g1 and g1+g2 were evaluated at the argument `x` while F1 and F2 were at the internally computed `x_nucl` (the author: g1 belongs at `x_nucl` too; this was a bug); (2) the function's `x` was documented as 2 Q^2/(P_d.q) = 4 x_d (probably a typo of the rescaled x = Q^2/(P_d.q) = 2 x_d used in the papers), and the code
   used it (`nu = 2 Q^2/(M_d x)`), so for the driver's x = 0.05 the nucleon x was 0.025 (the F2 column of `onsh_AV18_SLAC_D_mel_alpha1`, 0.351829, equals the neutron F2 of the SLAC fit at x_n = 0.025 in `taggedpd`). The three x
   (x_d in [0,1], the rescaled x = 2 x_d in [0,2], x_n = x/(2 - alpha)) are now stated in the class description of `Poldeut` (`calc_dsigma_unpol` takes the rescaled x). The Python port `taggedpd` evaluates g1 and g1+g2 at `xn` and was not affected.
-- [ ] **Can the bundled Fortran parametrizations be replaced by LHAPDF sets? (investigated 2026-11-28; the author decides)** Prompted by the license item of step 8 (these files carry no
+- [x] **Can the bundled Fortran parametrizations be replaced by LHAPDF sets? (investigated 2026-11-28; decision of the author, 2026-11-28: keep all of them, Alekhin, CTEQ, HMRS and GRSV, as they are; nothing is removed or replaced)** Prompted by the license item of step 8 (these files carry no
   license) and by the wish to match them to official sets. Facts, from the file headers, the LHAPDF index (`~/.local/share/LHAPDF/pdfsets.index`, all 1598 sets, the same count as lhapdf.org/pdfsets.html) and a grep for the uses:
 
   | Code | What it is | In LHAPDF6? | Used by the repo? |
