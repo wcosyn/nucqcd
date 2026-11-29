@@ -13,6 +13,7 @@
 #include <complex>
 #include <Tools/Core/Vector3.hpp>
 #include <Tools/Core/Matrix.hpp>
+#include <Tools/Core/ForkPool.hpp>
 #include <Tools/Core/Grid3D.hpp>
 #include <vector>
 #include <Integrator/numint/numint.hpp>
@@ -111,6 +112,10 @@ public:
   double getRhoGridFull_interp1(int gridindex, const double phi);
   /*!returns the value of the momentum distribution for a certain situation at coordinate (p,theta,phi) that has been set previously*/
   double getRhoGridFull_interp(int gridindex);
+  /*! the number of processes that compute the grid points (default: NUCQCD_CORES from the environment, else 4): the points of a
+   * slice of constant p are dealt out to forked worker processes (nucqcd::run_forked); the grid is the same as with one process */
+  void setProcesses(int n) {processes = n < 1 ? 1 : n;}
+  int getProcesses() const {return processes;} /*!< see setProcesses */
   /*! returns the plane-wave momentum distribution at |p| \param p [MeV] momentum, at most getPmax() */
   double getRhopwGridFull_interp(double p);
 
@@ -157,6 +162,7 @@ private:
   int phiindex; /*!<  the index for phi used in the 3d interpolation */
   AbstractFsiCTGrid *pfsigrid;/*!<  the pointer to the fsigrid instance */
   int number_of_Grids; /*!< number of FSI grids of pfsigrid (half of them without CT, half with) */
+  int processes = nucqcd::default_processes(); /*!< number of processes that compute the grid points, see setProcesses */
   
   void setFilenames(std::string dir); /*!< set filenames of the grids \param dir dir where all input/output is located */ 
 
@@ -186,6 +192,14 @@ private:
     * from the frame that was used to compute the glauberphases
     */
   void constructAllGrids(nucqcd::Rotation & rot); 
+  /*! the loop over the grid points of constructAllGrids and constructCtGrid (slices of constant p, computed by `processes` processes)
+    * \param rot see constructAllGrids \param ctOnly only the fsi+ct grids */
+  void constructGrids(nucqcd::Rotation & rot, bool ctOnly);
+  /*! set the hit point to the grid point i, j, k: p_hit, ..., pvec_hit (rotated with rot) */
+  void setHitPoint(int i, int j, int k, nucqcd::Rotation & rot);
+  /*! compute the momentum distributions at the grid point i, j, k (the hit point must be set)
+    * \param i,j,k grid indices in p, cos theta, phi \param ctOnly only the fsi+ct grids */
+  void computePoint(int i, int j, int k, bool ctOnly);
   void readinRhoGrid(std::ifstream &infile); /*!< read in all grids */
   void writeoutRhoGrid(std::ofstream &outfile); /*!< write out all grids */
   /*! construct only the fsi+ct grids

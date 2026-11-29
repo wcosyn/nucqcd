@@ -9,6 +9,7 @@
 #include <Integrator/numint/cube.hpp>
 #include <cstdlib>
 #include <Tools/Core/ErrorMessage.hpp>
+#include <Tools/Core/ForkPool.hpp>
 #include <iostream>
 #include <fstream>
 #include <gsl/gsl_sf_bessel.h>
@@ -33,83 +34,7 @@ namespace nucqcd {
 
 //calc both fsi and fsi+ct grid
 void DistMomDistrGrid::constructAllGrids(nucqcd::Rotation & rot){
-  //fill the arrays!
-  for(int i=0; i<=getPgrid(); i++){
-    p_hit = float(i)/getInvPstep();
-    for(int j=0;j<=getCthgrid();j++){
-      costheta_hit = -2.*j/getCthgrid()+1.;
-      sintheta_hit=sqrt(1.-costheta_hit*costheta_hit);
-      for(int k=0;k<=getPhigrid();k++){
-	phi_hit = 2.*PI*k/getPhigrid();
-	sincos(phi_hit,&sinphi_hit,&cosphi_hit);
-	pvec_hit= nucqcd::Vector3(p_hit*sintheta_hit*cosphi_hit,p_hit*sintheta_hit*sinphi_hit,p_hit*costheta_hit);
-	pvec_hit=pvec_hit.Transform(rot);	
-	for(int l=0;l<number_of_Grids/2;l++) rhogrid[l][i][j][k]=rhoctgrid[l][i][j][k]=0.;
-	//symmetry for (-m,-ms)(m,ms), so only half needed, multiply everything by 2 in the end.
-	double absprec=1.E-12;
-	for(int m=1;m<=getPfsigrid()->getPnucleus()->getJ_array()[shellindex];m+=2){
-	  getPfsigrid()->clearKnockout();
-	  getPfsigrid()->addKnockout(getShellindex(),m);
-	  for(int ms=0;ms<=1;ms++){
-	    FourVector<double> pf(sqrt(p_hit*p_hit+mass*mass),pvec_hit.X(),pvec_hit.Y(),pvec_hit.Z());
-	    if(ms) Upm_bar=Spinor::Bar(Spinor(pf,mass,Spinor::Polarization(0.,0.,Spinor::Polarization::kDown),Spinor::kUnity));
-	    else Upm_bar=Spinor::Bar(Spinor(pf,mass,Spinor::Polarization(0.,0.,Spinor::Polarization::kUp),Spinor::kUnity));
-	    int res=90;
-	    unsigned count=0;
-	    double deeserror=0.;
-	      numint::array<double,3> lower = {{0.,-1.,0.}};
-	      numint::array<double,3> upper = {{getPfsigrid()->getPnucleus()->getRange(),1.,2.*PI}};
-	      DistMomDistrGrid::Ftor_one F;
-	      F.grid = this;
-	      F.m = m;
-	      numint::mdfunction<numint::vector_z,3> mdf;
-	      mdf.func = &DistMomDistrGrid::Ftor_one::exec;
-	      mdf.param = &F;
-	      vector<complex<double> > ret(number_of_Grids,0.);
-	      F.f=DistMomDistrGrid::klaas_distint;
-	      res = numint::cube({integrator, absprec, prec, 2000, maxEval}, mdf, lower, upper, ret, count, 0);
-	      if(abs(ret[0])*prec*0.1>absprec) absprec=abs(ret[0])*prec*0.1;  // (was ret[i], i the index in p: out of bounds for i >= ret.size(), 2026-11)
-	      for(int l=0;l<number_of_Grids/2;l++){
-          rhogrid[l][i][j][k]+=norm(ret[l]);
-          rhoctgrid[l][i][j][k]+=norm(ret[l+number_of_Grids/2]);
-	      }
-//   	    cout << i << " " << j << " " << k << " " << m << " " << ms << " " << rhogrid[0][i][j][k] << " " << rhogrid[1][i][j][k]<< " " << rhogrid[2][i][j][k]<< " " << rhoctgrid[0][i][j][k]<< " " << res << " " << count << endl;
-	    
-	  }
-	}
-	for(int l=0;l<number_of_Grids/2;l++){
-	  //extra factor of 2 due to symmetry
-	  rhogrid[l][i][j][k]/=pow(2.*PI,3.)/2.;
-	  rhoctgrid[l][i][j][k]/=pow(2.*PI,3.)/2.;
-	}
-	//r=0 symmetry shortcut
-// 	cout << p_hit << " " << costheta_hit << " " << phi_hit*nucqcd::rad_to_deg << " " << rhogrid[0][i][j][k] << " " << rhogrid[1][i][j][k]<< " " << rhogrid[2][i][j][k]<< " " << rhoctgrid[0][i][j][k]<< endl;
-	if(i==0){
-	  for(j=0;j<=getCthgrid();j++){
-	    for(k=0;k<=getPhigrid();k++){
-	      for(int l=0;l<number_of_Grids/2;l++){
-		rhogrid[l][i][j][k]=rhogrid[l][0][0][0];
-		rhoctgrid[l][i][j][k]=rhoctgrid[l][0][0][0];
-	      }
-	    }
-	  }
-	}
-	//theta=0 or Pi symmetry shortcut
-	else if(j==0||j==getCthgrid()){
-	  for(k=1;k<=getPhigrid();k++){
-	    for(int l=0;l<number_of_Grids/2;l++){
-	      rhogrid[l][i][j][k]=rhogrid[l][i][j][0];
-	      rhoctgrid[l][i][j][k]=rhoctgrid[l][i][j][0];
-	    }
-	  }
-	}
-		    
-
-	
-	
-      }
-    }
-  }
+  constructGrids(rot,false);
 }
 
 //calc both fsi and fsi+ct grid
@@ -135,79 +60,121 @@ void DistMomDistrGrid::constructpwGrid(){
   }
 }
 
-//calc both fsi and fsi+ct grid
+//calc only the fsi+ct grid
 void DistMomDistrGrid::constructCtGrid(nucqcd::Rotation & rot){
-  //fill the arrays!
-  for(int i=0; i<=getPgrid(); i++){
-    p_hit = float(i)/getInvPstep();
-    for(int j=0;j<=getCthgrid();j++){
-      costheta_hit = -2.*j/getCthgrid()+1.;
-      sintheta_hit=sqrt(1.-costheta_hit*costheta_hit);
-      for(int k=0;k<=getPhigrid();k++){
-	phi_hit = 2.*PI*k/getPhigrid();
-	sincos(phi_hit,&sinphi_hit,&cosphi_hit);
-	pvec_hit= nucqcd::Vector3(p_hit*sintheta_hit*cosphi_hit,p_hit*sintheta_hit*sinphi_hit,p_hit*costheta_hit);	
-	pvec_hit=pvec_hit.Transform(rot);
-	for(int l=0;l<number_of_Grids/2;l++) rhoctgrid[l][i][j][k]=0.;
-	double absprec=1.E-12;
-	//symmetry in m_j,m_s final proton needs only half the values
-	for(int m=1;m<=getPfsigrid()->getPnucleus()->getJ_array()[shellindex];m+=2){
-	  getPfsigrid()->clearKnockout();
-	  getPfsigrid()->addKnockout(getShellindex(),m);
-	  for(int ms=0;ms<=1;ms++){
-	    FourVector<double> pf(sqrt(p_hit*p_hit+mass*mass),pvec_hit.X(),pvec_hit.Y(),pvec_hit.Z());
-	    if(ms) Upm_bar=Spinor::Bar(Spinor(pf,mass,Spinor::Polarization(0.,0.,Spinor::Polarization::kDown),Spinor::kUnity));
-	    else Upm_bar=Spinor::Bar(Spinor(pf,mass,Spinor::Polarization(0.,0.,Spinor::Polarization::kUp),Spinor::kUnity));
-	    
-    	    int res=90;
-	    unsigned count=0;
-	    double deeserror=0.;
-	      numint::array<double,3> lower = {{0.,-1.,0.}};
-	      numint::array<double,3> upper = {{getPfsigrid()->getPnucleus()->getRange(),1.,2.*PI}};
-	      DistMomDistrGrid::Ftor_one F;
-	      F.grid = this;
-	      F.m = m;
-	      numint::mdfunction<numint::vector_z,3> mdf;
-	      mdf.func = &Ftor_one::exec;
-	      mdf.param = &F;
-	      vector<complex<double> > ret(number_of_Grids/2,0.);
-	      F.f=DistMomDistrGrid::klaas_distint_ct;
-	      res = numint::cube({integrator, absprec, prec, 2000, maxEval}, mdf, lower, upper, ret, count, 0);
-	      if(abs(ret[0])*prec*0.1>absprec) absprec=abs(ret[0])*prec*0.1;  // (was ret[i], i the index in p: out of bounds for i >= ret.size(), 2026-11)
-	      for(int l=0;l<number_of_Grids/2;l++){
-		rhoctgrid[l][i][j][k]+=norm(ret[l]);
-	      }
-// 	    cout << i << " " << j << " " << k << " " << m << " " << ms << " " << rhoctgrid[0][i][j][k] << " " << rhoctgrid[1][i][j][k]<< " " << rhoctgrid[2][i][j][k]<< " " << res << " " << count << endl;
-	  }
-	}
-	for(int l=0;l<number_of_Grids/2;l++){
-	  rhoctgrid[l][i][j][k]/=pow(2.*PI,3.)/2.;  //factor 2 because of symmetry
-	}
-	//r=0 symmetry shortcut
-	if(i==0){
-	  for(j=0;j<=getCthgrid();j++){
-	    for(k=0;k<=getPhigrid();k++){
-	      for(int l=0;l<number_of_Grids/2;l++){
-		rhoctgrid[l][i][j][k]=rhoctgrid[l][0][0][0];
-	      }
-	    }
-	  }
-	}
-	//theta=0 or Pi symmetry shortcut
-	else if(j==0||j==getCthgrid()){
-	  for(k=1;k<=getPhigrid();k++){
-	    for(int l=0;l<number_of_Grids/2;l++){
-	      rhoctgrid[l][i][j][k]=rhoctgrid[l][i][j][0];
-	    }
-	  }
-	}
-		    
+  constructGrids(rot,true);
+}
 
-	
-	
+void DistMomDistrGrid::setHitPoint(const int i, const int j, const int k, nucqcd::Rotation & rot){
+  p_hit = float(i)/getInvPstep();
+  costheta_hit = -2.*j/getCthgrid()+1.;
+  sintheta_hit=sqrt(1.-costheta_hit*costheta_hit);
+  phi_hit = 2.*PI*k/getPhigrid();
+  sincos(phi_hit,&sinphi_hit,&cosphi_hit);
+  pvec_hit= nucqcd::Vector3(p_hit*sintheta_hit*cosphi_hit,p_hit*sintheta_hit*sinphi_hit,p_hit*costheta_hit);
+  pvec_hit=pvec_hit.Transform(rot);
+}
+
+//the momentum distribution at one grid point: the integral over the nucleus, summed over m and the spin of the final nucleon
+void DistMomDistrGrid::computePoint(const int i, const int j, const int k, const bool ctOnly){
+  const int ngrids=number_of_Grids/2;
+  for(int l=0;l<ngrids;l++){
+    if(!ctOnly) rhogrid[l][i][j][k]=0.;
+    rhoctgrid[l][i][j][k]=0.;
+  }
+  //symmetry for (-m,-ms)(m,ms), so only half needed, multiply everything by 2 in the end.
+  double absprec=1.E-12;
+  for(int m=1;m<=getPfsigrid()->getPnucleus()->getJ_array()[shellindex];m+=2){
+    getPfsigrid()->clearKnockout();
+    getPfsigrid()->addKnockout(getShellindex(),m);
+    for(int ms=0;ms<=1;ms++){
+      FourVector<double> pf(sqrt(p_hit*p_hit+mass*mass),pvec_hit.X(),pvec_hit.Y(),pvec_hit.Z());
+      if(ms) Upm_bar=Spinor::Bar(Spinor(pf,mass,Spinor::Polarization(0.,0.,Spinor::Polarization::kDown),Spinor::kUnity));
+      else Upm_bar=Spinor::Bar(Spinor(pf,mass,Spinor::Polarization(0.,0.,Spinor::Polarization::kUp),Spinor::kUnity));
+      unsigned count=0;
+      numint::array<double,3> lower = {{0.,-1.,0.}};
+      numint::array<double,3> upper = {{getPfsigrid()->getPnucleus()->getRange(),1.,2.*PI}};
+      DistMomDistrGrid::Ftor_one F;
+      F.grid = this;
+      F.m = m;
+      numint::mdfunction<numint::vector_z,3> mdf;
+      mdf.func = &DistMomDistrGrid::Ftor_one::exec;
+      mdf.param = &F;
+      vector<complex<double> > ret(ctOnly? ngrids : number_of_Grids,0.);
+      F.f= ctOnly? DistMomDistrGrid::klaas_distint_ct : DistMomDistrGrid::klaas_distint;
+      numint::cube({integrator, absprec, prec, 2000, maxEval}, mdf, lower, upper, ret, count, 0);
+      // the absolute precision of the next integrals: a tenth of the requested relative precision of this one (the first FSI grid).
+      // (Until 2026-11 this read ret[i], with i the index in p: out of bounds for i >= ret.size(), see the ROADMAP.)
+      if(abs(ret[0])*prec*0.1>absprec) absprec=abs(ret[0])*prec*0.1;
+      for(int l=0;l<ngrids;l++){
+        if(!ctOnly){
+          rhogrid[l][i][j][k]+=norm(ret[l]);
+          rhoctgrid[l][i][j][k]+=norm(ret[l+ngrids]);
+        }
+        else rhoctgrid[l][i][j][k]+=norm(ret[l]);
       }
     }
   }
+  for(int l=0;l<ngrids;l++){
+    //extra factor of 2 due to symmetry
+    if(!ctOnly) rhogrid[l][i][j][k]/=pow(2.*PI,3.)/2.;
+    rhoctgrid[l][i][j][k]/=pow(2.*PI,3.)/2.;
+  }
+}
+
+void DistMomDistrGrid::constructGrids(nucqcd::Rotation & rot, const bool ctOnly){
+  // One slice of constant p at a time. The points of a slice do not depend on each other and are computed by up to `processes`
+  // processes (run_forked); the point at p = 0 and the points along the z axis (cos theta = +-1) are computed for one phi
+  // and copied to all of them.
+  const int ngrids=number_of_Grids/2;
+  const size_t nvalues=size_t(ngrids)*(ctOnly? 1 : 2);
+  for(int i=0; i<=getPgrid(); i++){
+    std::vector<std::pair<int,int> > tasks;
+    if(i==0) tasks.push_back({0,0});
+    else for(int j=0;j<=getCthgrid();j++){
+      const bool pole=(j==0||j==getCthgrid());
+      for(int k=0;k<=getPhigrid();k++){
+        tasks.push_back({j,k});
+        if(pole) break;
+      }
+    }
+    run_forked(tasks.size(), processes, nvalues,
+      [&](size_t t, double *out){
+        const int j=tasks[t].first, k=tasks[t].second;
+        setHitPoint(i,j,k,rot);
+        computePoint(i,j,k,ctOnly);
+        for(int l=0;l<ngrids;l++){
+          if(!ctOnly) *out++=rhogrid[l][i][j][k];
+          *out++=rhoctgrid[l][i][j][k];
+        }
+      },
+      [&](size_t t, const double *in){
+        const int j=tasks[t].first, k=tasks[t].second;
+        for(int l=0;l<ngrids;l++){
+          if(!ctOnly) rhogrid[l][i][j][k]=*in++;
+          rhoctgrid[l][i][j][k]=*in++;
+        }
+      });
+    for(const auto &task : tasks){
+      const int j=task.first, k=task.second;
+      if(i==0){  //p=0 symmetry shortcut
+        for(int jj=0;jj<=getCthgrid();jj++) for(int kk=0;kk<=getPhigrid();kk++) for(int l=0;l<ngrids;l++){
+          if(!ctOnly) rhogrid[l][i][jj][kk]=rhogrid[l][0][0][0];
+          rhoctgrid[l][i][jj][kk]=rhoctgrid[l][0][0][0];
+        }
+      }
+      else if(j==0||j==getCthgrid()){  //theta=0 or Pi symmetry shortcut
+        for(int kk=1;kk<=getPhigrid();kk++) for(int l=0;l<ngrids;l++){
+          if(!ctOnly) rhogrid[l][i][j][kk]=rhogrid[l][i][j][0];
+          rhoctgrid[l][i][j][kk]=rhoctgrid[l][i][j][0];
+        }
+      }
+    }
+  }
+  // what the loops left in the members: the last point (on the z axis, so phi = 0) and the knockout of its last m
+  setHitPoint(getPgrid(),getCthgrid(),0,rot);
+  getPfsigrid()->clearKnockout();
+  getPfsigrid()->addKnockout(getShellindex(),(getPfsigrid()->getPnucleus()->getJ_array()[shellindex]-1)/2*2+1);
 }
 
 // void DistMomDistrGrid::intRhoR(const double r, complex<double> *results, va_list ap){
