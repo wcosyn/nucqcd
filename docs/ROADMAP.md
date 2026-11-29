@@ -374,6 +374,14 @@ one commit per bug; no `[known-bug]` tests remain.
   grid takes ~12 min; the layout-dependent garbage makes a run-to-run difference visible only by recomputing). **Delete `share/grids/Rhogrid.*` to recompute.** Results already produced
   with those grids (the rho transparencies of the paper) were not re-checked. No test covers `DistMomDistrGrid` beyond the plane wave. The index of the value `ret[0]` is a
   choice (the intent of the code is not documented): the absolute precision of an integral should follow the size of the result, and the first FSI grid is the largest of the variants.
+- [x] **`Poldeut::calc_Double_Asymm`: g1 and g1+g2 evaluated at the x of the deuteron, not of the nucleon (found 2026-11-28, fixed in the same PR).** F1 and F2 were taken at
+  `x_nucl` (from the on-shell momenta of the struck nucleon) but `getG1_grsv2000` and `getG1plusg2_grsv2000` at the argument `x`. At the point of `reg_poldeut` (x = 0.3, Q^2 = 4 GeV^2, alpha_s = 1.02, p_t = 60 MeV)
+  `x_nucl` = 0.153, so g1 was taken at twice the argument. Now `x_nucl`. **Physics value change** (the author asked for it): F_LSL at that point, proton +0.0757 -> +0.1141 (+51%), neutron
+  -0.0077 -> -0.0348 (the neutron g1 changes sign near x = 0.5); F_U does not change. `progs/poldeut/poldeut.cpp` is the only program that calls it; **every double-spin asymmetry computed with it before this is affected**
+  (the published figures are said, in the poldeut repository, to come from separate scripts; not checked). The Python port `taggedpd` (poldeut repository) already evaluates g1 and g1+g2 at `xn`. `calc_dsigma_unpol` evaluates the structure functions at
+  `x / (2 - alpha_p)`. **Open question (not changed):** inside `calc_Double_Asymm` `x_nucl` = x / (2 (2 - alpha_s)), a factor 2 below the `x / (2 - alpha_s)` of `calc_dsigma_unpol` and of `taggedpd`; the driver sets
+  `x = 0.05 (2 - alpha_s)`, which looks like the convention x_N = x / (2 - alpha_s). If so, F1 and F2 of `calc_Double_Asymm` (and now g1) are at half the intended x: the definition of `x` in its documentation
+  (`DIS/Poldeut.hpp`: not stated) should be settled by the author.
 - [x] **`InclusiveCrossRes`: the FSI part returns exactly 0: not a bug (added 2026-11-25, investigated 2026-11-26).** The resonance model for inclusive
   DIS on the deuteron (W. Cosyn, W. Melnitchouk and M. Sargsian, Phys. Rev. C 89, 014612 (2014)) was archived in
   #82 (`progs/attic/threeres`, not built). It compiles once the stale constructor call
