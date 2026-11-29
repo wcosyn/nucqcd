@@ -197,7 +197,8 @@ private:
   void constructGrids(nucqcd::Rotation & rot, bool ctOnly);
   /*! set the hit point to the grid point i, j, k: p_hit, ..., pvec_hit (rotated with rot) */
   void setHitPoint(int i, int j, int k, nucqcd::Rotation & rot);
-  /*! compute the momentum distributions at the grid point i, j, k (the hit point must be set) \param ctOnly only the fsi+ct grids */
+  /*! compute the momentum distributions at the grid point i, j, k (the hit point must be set)
+    * \param i,j,k grid indices in p, cos theta, phi \param ctOnly only the fsi+ct grids */
   void computePoint(int i, int j, int k, bool ctOnly);
   void readinRhoGrid(std::ifstream &infile); /*!< read in all grids */
   void writeoutRhoGrid(std::ofstream &outfile); /*!< write out all grids */
