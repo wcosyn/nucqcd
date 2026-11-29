@@ -1349,7 +1349,33 @@ Do these one at a time, running the full test suite (including `slow`) after eac
     PR: `DQEinclusive` and the sdiff programs). Open choices: which algorithms are worth offering for the Glauber and
     Knockout integrands (the benchmark program of #61 can be extended to tell), whether the error estimate and `prob`
     should be returned, and the interplay of Cuba's forked workers (`CUBACORES`) with grids that are computed point by
-    point inside loops. Second half not started.
+    point inside loops. (Both halves are done, see above.)
+
+- [ ] **Enumerations for the remaining integer-coded options** (added 2026-11-29; found by grepping the libraries for `switch`
+  statements and documented integer options, not an exhaustive reading). Like `IntegrationMethod` (#87), the model names (#72) and the nucleus
+  and lepton types, with the numeric values kept so that cache file names and program output do not change, and parse functions for the
+  command lines. In the order I would do them:
+  1. `DQEinclusive::integrator` (0-4, its own numbering; the Cuba cases 1-4 are commented out): to `IntegrationMethod`, which finishes #87 (it left `DQEinclusive` untouched).
+  2. `current` (1 = CC1, 2 = CC2, 3 = CC3, de Forest): an `int` in `EMQEHadronCurrent`, `WeakQEHadronCurrent`, `NucleonEMOperator` and
+     `NucleonWeakOperator` (three `switch` statements: `NucleonEMOperator.cpp:94,125`, `NucleonWeakOperator.cpp:95,112,127`), `DQEinclusive` and the programs.
+  3. `medium` (0 none, 1 QCM, 2 CQSM): the same classes.
+  4. The off-shell parametrization (0 mass suppression of Sargsian, 1 dipole form factor of Jesschonek, 2 off-shell beta, 3 mass difference "used in the paper",
+     4 full off-shell amplitude): `offshell`/`offshellset` in `DQEinclusive` and `DeuteronMomDistr`.
+  5. `FastParticle`: the constructors take `const int type` although the enum `Particletype` exists (values up to 11, the doc comment still says "[0-4]").
+  6. The `fsi` flag of `2bodymom` (0 plane wave, 1 Glauber, 2 SCX, 3 SEL); the `model` integer of `TransGPD_set` (four `switch` statements, "different
+     implementations discussed in PRD 95, 094001") and `T_model` of `two_vector_D`; the flux integrator number of the `sdiff` programs (0-4,
+     `flux_integrator_options` takes an `int`; it could parse a name).
+  Left as integers on purpose: spin and polarization values (quantum numbers, not choices). The `CT`, `pw`, `SRC` and `thick` arguments (`int` in
+  the matrix element functions) are really booleans and could become one small options struct: a bigger redesign, to decide separately. Not looked at: `NuclStructure.cpp:17`
+  (`switch (switchvar)`), `Deut_GPD_V_set`/`Deut_GPD_T_set` (`switch (index)`), the internal switches of the kinematics classes.
+- [ ] **Return the error estimate from `numint::cube`** (added 2026-11-29; the benchmark of the Cuba methods, Part D, noted that the grid and
+  cross-section classes drop it). Today only `numint::cube_cuba` returns Cuba's error, `prob` and number of regions (`CubaReport`); `cube_adaptive` computes
+  the error per component (the `err` array in `numint2adapt.hpp`, used for the warning of `adaptive_record`) and throws it away; `cube_romb` has no estimate
+  (it stops on the change between two refinement levels, which could be returned as one). Design: an optional trailing `IntegrationReport<T>*` in both forms of
+  `numint::cube` (`error`, whether it is available, `prob`, number of regions, the routine's return code), `cube_adaptive` gets an optional `T *error`,
+  `CubaReport` becomes the same type; Romberg reports "not available" or the last change. Small for Cuba and adaptive, a little more for Romberg. Then the callers
+  can use it: the grid classes could count or warn about points whose error is above the request (now only the global `adaptive_stats` warning), and
+  `EMQECross` could return it. Tests: error against the true value on the `unit_cuba` integrands, no change of results.
 
 ## 7. Unbundle Cuba and cubature ✅
 
