@@ -20,6 +20,26 @@
 
 OPEN_NUMINT_NAMESPACE
 
+/*! Component-wise absolute difference of two values, in the type of the values: the error estimate that the integrators
+ * report as the change from one approximation to the next. For a complex number the real and imaginary parts are
+ * separate (the real part of \p err is the difference of the real parts, the imaginary part that of the imaginary parts).
+ * \param r one value
+ * \param s the other value (for vectors: the same size)
+ * \param err the result, resized for vectors
+ */
+inline void abs_difference(const double &r, const double &s, double &err) { err = fabs(r - s); }
+inline void abs_difference(const dcomplex &r, const dcomplex &s, dcomplex &err) {
+  err = dcomplex(fabs(r.real() - s.real()), fabs(r.imag() - s.imag()));
+}
+inline void abs_difference(const vector_d &r, const vector_d &s, vector_d &err) {
+  err.resize(r.size());
+  for (size_t i = 0; i < r.size(); ++i) err[i] = fabs(r[i] - s[i]);
+}
+inline void abs_difference(const vector_z &r, const vector_z &s, vector_z &err) {
+  err.resize(r.size());
+  for (size_t i = 0; i < r.size(); ++i) err[i] = dcomplex(fabs(r[i].real() - s[i].real()), fabs(r[i].imag() - s[i].imag()));
+}
+
 /** 
  * @brief convergence function
  * checks if two values are numerically comparable

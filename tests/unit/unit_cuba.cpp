@@ -306,3 +306,82 @@ TEST_CASE("numint::cube_cuba equals the direct Suave and Cuhre calls of 2bodymom
     CHECK(n == static_cast<unsigned>(neval));
   }
 }
+
+// ---- the error estimate of numint::cube (IntegrationReport) -------------------------------------------------------
+namespace {
+numint::IntegrationOptions report_options(numint::IntegrationMethod method) {
+  numint::IntegrationOptions o{method, 1e-12, 1e-6, 1000, 1000000};
+  o.cuba.seed = 1234;
+  o.cuba.key = 9;
+  return o;
+}
+}  // namespace
+
+TEST_CASE("numint::cube: the report does not change the result and holds a sensible error estimate", "[numint]") {
+  numint::mdfunction<double, 4> f;
+  f.func = &gauss4;
+  const auto method = GENERATE(numint::IntegrationMethod::Romberg, numint::IntegrationMethod::Adaptive,
+                               numint::IntegrationMethod::Cuhre, numint::IntegrationMethod::Vegas,
+                               numint::IntegrationMethod::Suave, numint::IntegrationMethod::Divonne);
+  const auto o = report_options(method);
+  double plain = 0., withreport = 0.;
+  unsigned n1 = 0, n2 = 0;
+  numint::IntegrationReport<double> report;
+  report.error = -1.;  // must be overwritten
+  numint::cube(o, f, lower, upper, plain, n1);
+  numint::cube(o, f, lower, upper, withreport, n2, &report);
+  CHECK(plain == withreport);
+  CHECK(n1 == n2);
+  CHECK(report.error >= 0.);
+  CHECK(report.error < 1e-2 * withreport);
+  const bool cuba = method == numint::IntegrationMethod::Cuhre || method == numint::IntegrationMethod::Vegas ||
+                    method == numint::IntegrationMethod::Suave || method == numint::IntegrationMethod::Divonne;
+  if (!cuba) {
+    CHECK(report.prob == 0.);
+    CHECK(report.nregions == 0);
+  }
+  // the deterministic methods: the true error is below the estimate (the estimates are conservative on this smooth integrand)
+  if (method == numint::IntegrationMethod::Romberg || method == numint::IntegrationMethod::Adaptive ||
+      method == numint::IntegrationMethod::Cuhre)
+    CHECK(std::abs(withreport - gauss4_exact) <= report.error + 1e-14);
+  else
+    CHECK(std::abs(withreport - gauss4_exact) <= 10. * report.error + 1e-3 * gauss4_exact);  // Monte Carlo: statistical
+}
+
+TEST_CASE("numint::cube: the error estimate for complex and vector results", "[numint]") {
+  numint::mdfunction<numint::dcomplex, 4> fz;
+  fz.func = &gauss4_z;
+  numint::mdfunction<numint::vector_d, 4> fv;
+  fv.func = &gauss4_v;
+  const auto method = GENERATE(numint::IntegrationMethod::Romberg, numint::IntegrationMethod::Adaptive,
+                               numint::IntegrationMethod::Cuhre);
+  const auto o = report_options(method);
+  numint::dcomplex z, zr;
+  numint::IntegrationReport<numint::dcomplex> rz;
+  unsigned n = 0;
+  numint::cube(o, fz, lower, upper, z, n);
+  numint::cube(o, fz, lower, upper, zr, n, &rz);
+  CHECK(z == zr);
+  CHECK(rz.error.real() >= 0.);
+  CHECK(rz.error.imag() >= 0.);
+  CHECK(std::abs(zr.real() - gauss4_exact) <= rz.error.real() + 1e-14);
+  CHECK(std::abs(zr.imag() - 2. * gauss4_exact) <= rz.error.imag() + 1e-14);
+  numint::vector_d v, vr;
+  numint::IntegrationReport<numint::vector_d> rv;
+  numint::cube(o, fv, lower, upper, v, n, 0);
+  numint::cube(o, fv, lower, upper, vr, n, 0, NULL, &rv);
+  CHECK(v == vr);
+  REQUIRE(rv.error.size() == 2);
+  CHECK(std::abs(vr[0] - gauss4_exact) <= rv.error[0] + 1e-14);
+  CHECK(std::abs(vr[1] + gauss4_exact) <= rv.error[1] + 1e-14);
+}
+
+TEST_CASE("numint::cube: the error estimate through a callable", "[numint]") {
+  numint::IntegrationOptions o{numint::IntegrationMethod::Adaptive, 1e-12, 1e-6, 1000, 1000000};
+  double r = 0.;
+  unsigned n = 0;
+  numint::IntegrationReport<double> report;
+  numint::cube(o, [](const numint::array<double, 4> &x, double &ret) { gauss4(x, nullptr, ret); }, lower, upper, r, n, &report);
+  CHECK(report.error > 0.);
+  CHECK(std::abs(r - gauss4_exact) <= report.error);
+}

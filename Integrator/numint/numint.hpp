@@ -996,183 +996,186 @@ int cube_ptr(const mdfunction<vector_z,6> &f, const array<double,6> &a,
    @param neval  value incremented with total function evaluations
    @param dirty check convergence on the first dirty values
    @param compare use another function to determain convergence
+   @param error if not null, an error estimate in the type of the result: the change from the previous refinement level
+   of the sequence that gave the result (an upper estimate for smooth integrands; for a complex result the errors of the real and
+   imaginary parts)
 */
 
 int cube_romb(const mdfunction<double,1> &f, const array<double,1> &a,
               const array<double,1> &b, double epsabs, double epsrel,
-              double &result, unsigned &neval);
+              double &result, unsigned &neval, double *error = nullptr);
 int cube_romb(const mdfunction<double,2> &f, const array<double,2> &a,
               const array<double,2> &b, double epsabs, double epsrel,
-              double &result, unsigned &neval);
+              double &result, unsigned &neval, double *error = nullptr);
 int cube_romb(const mdfunction<double,3> &f, const array<double,3> &a,
               const array<double,3> &b, double epsabs, double epsrel,
-              double &result, unsigned &neval);
+              double &result, unsigned &neval, double *error = nullptr);
 int cube_romb(const mdfunction<double,4> &f, const array<double,4> &a,
               const array<double,4> &b, double epsabs, double epsrel,
-              double &result, unsigned &neval);
+              double &result, unsigned &neval, double *error = nullptr);
 int cube_romb(const mdfunction<double,5> &f, const array<double,5> &a,
               const array<double,5> &b, double epsabs, double epsrel,
-              double &result, unsigned &neval);
+              double &result, unsigned &neval, double *error = nullptr);
 int cube_romb(const mdfunction<double,6> &f, const array<double,6> &a,
               const array<double,6> &b, double epsabs, double epsrel,
-              double &result, unsigned &neval);
+              double &result, unsigned &neval, double *error = nullptr);
 
 int cube_romb(const mdfunction<dcomplex,1> &f, const array<double,1> &a,
               const array<double,1> &b, double epsabs, double epsrel,
-              dcomplex &result, unsigned &neval);
+              dcomplex &result, unsigned &neval, dcomplex *error = nullptr);
 int cube_romb(const mdfunction<dcomplex,2> &f, const array<double,2> &a,
               const array<double,2> &b, double epsabs, double epsrel,
-              dcomplex &result, unsigned &neval);
+              dcomplex &result, unsigned &neval, dcomplex *error = nullptr);
 int cube_romb(const mdfunction<dcomplex,3> &f, const array<double,3> &a,
               const array<double,3> &b, double epsabs, double epsrel,
-              dcomplex &result, unsigned &neval);
+              dcomplex &result, unsigned &neval, dcomplex *error = nullptr);
 int cube_romb(const mdfunction<dcomplex,4> &f, const array<double,4> &a,
               const array<double,4> &b, double epsabs, double epsrel,
-              dcomplex &result, unsigned &neval);
+              dcomplex &result, unsigned &neval, dcomplex *error = nullptr);
 int cube_romb(const mdfunction<dcomplex,5> &f, const array<double,5> &a,
               const array<double,5> &b, double epsabs, double epsrel,
-              dcomplex &result, unsigned &neval);
+              dcomplex &result, unsigned &neval, dcomplex *error = nullptr);
 int cube_romb(const mdfunction<dcomplex,6> &f, const array<double,6> &a,
               const array<double,6> &b, double epsabs, double epsrel,
-              dcomplex &result, unsigned &neval);
+              dcomplex &result, unsigned &neval, dcomplex *error = nullptr);
 
 int cube_romb(const mdfunction<vector_d,1> &f, const array<double,1> &a,
               const array<double,1> &b, double epsabs, double epsrel,
               vector_d &result, unsigned &neval, int dirty,
-               Convergence<vector_d>::type compare = NULL);
+               Convergence<vector_d>::type compare = NULL, vector_d *error = nullptr);
 int cube_romb(const mdfunction<vector_d,2> &f, const array<double,2> &a,
               const array<double,2> &b, double epsabs, double epsrel,
               vector_d &result, unsigned &neval, int dirty,
-               Convergence<vector_d>::type compare = NULL);
+               Convergence<vector_d>::type compare = NULL, vector_d *error = nullptr);
 int cube_romb(const mdfunction<vector_d,3> &f, const array<double,3> &a,
               const array<double,3> &b, double epsabs, double epsrel,
               vector_d &result, unsigned &neval, int dirty,
-               Convergence<vector_d>::type compare = NULL);
+               Convergence<vector_d>::type compare = NULL, vector_d *error = nullptr);
 int cube_romb(const mdfunction<vector_d,4> &f, const array<double,4> &a,
               const array<double,4> &b, double epsabs, double epsrel,
               vector_d &result, unsigned &neval, int dirty,
-               Convergence<vector_d>::type compare = NULL);
+               Convergence<vector_d>::type compare = NULL, vector_d *error = nullptr);
 int cube_romb(const mdfunction<vector_d,5> &f, const array<double,5> &a,
               const array<double,5> &b, double epsabs, double epsrel,
               vector_d &result, unsigned &neval, int dirty,
-               Convergence<vector_d>::type compare = NULL);
+               Convergence<vector_d>::type compare = NULL, vector_d *error = nullptr);
 int cube_romb(const mdfunction<vector_d,6> &f, const array<double,6> &a,
               const array<double,6> &b, double epsabs, double epsrel,
               vector_d &result, unsigned &neval, int dirty,
-               Convergence<vector_d>::type compare = NULL);
+               Convergence<vector_d>::type compare = NULL, vector_d *error = nullptr);
 
 int cube_romb(const mdfunction<vector_z,1> &f, const array<double,1> &a,
               const array<double,1> &b, double epsabs, double epsrel,
               vector_z &result, unsigned &neval, int dirty,
-               Convergence<vector_z>::type compare = NULL);
+               Convergence<vector_z>::type compare = NULL, vector_z *error = nullptr);
 int cube_romb(const mdfunction<vector_z,2> &f, const array<double,2> &a,
               const array<double,2> &b, double epsabs, double epsrel,
               vector_z &result, unsigned &neval, int dirty,
-               Convergence<vector_z>::type compare = NULL);
+               Convergence<vector_z>::type compare = NULL, vector_z *error = nullptr);
 int cube_romb(const mdfunction<vector_z,3> &f, const array<double,3> &a,
               const array<double,3> &b, double epsabs, double epsrel,
               vector_z &result, unsigned &neval, int dirty,
-               Convergence<vector_z>::type compare = NULL);
+               Convergence<vector_z>::type compare = NULL, vector_z *error = nullptr);
 int cube_romb(const mdfunction<vector_z,4> &f, const array<double,4> &a,
               const array<double,4> &b, double epsabs, double epsrel,
               vector_z &result, unsigned &neval, int dirty,
-               Convergence<vector_z>::type compare = NULL);
+               Convergence<vector_z>::type compare = NULL, vector_z *error = nullptr);
 int cube_romb(const mdfunction<vector_z,5> &f, const array<double,5> &a,
               const array<double,5> &b, double epsabs, double epsrel,
               vector_z &result, unsigned &neval, int dirty,
-               Convergence<vector_z>::type compare = NULL);
+               Convergence<vector_z>::type compare = NULL, vector_z *error = nullptr);
 int cube_romb(const mdfunction<vector_z,6> &f, const array<double,6> &a,
               const array<double,6> &b, double epsabs, double epsrel,
               vector_z &result, unsigned &neval, int dirty,
-               Convergence<vector_z>::type compare = NULL);
+               Convergence<vector_z>::type compare = NULL, vector_z *error = nullptr);
 
 int cube_promb(const mdfunction<double,1> &f, const array<double,1> &a,
                const array<double,1> &b, double epsabs, double epsrel,
-               double &result, unsigned &neval);
+               double &result, unsigned &neval, double *error = nullptr);
 int cube_promb(const mdfunction<double,2> &f, const array<double,2> &a,
                const array<double,2> &b, double epsabs, double epsrel,
-               double &result, unsigned &neval);
+               double &result, unsigned &neval, double *error = nullptr);
 int cube_promb(const mdfunction<double,3> &f, const array<double,3> &a,
                const array<double,3> &b, double epsabs, double epsrel,
-               double &result, unsigned &neval);
+               double &result, unsigned &neval, double *error = nullptr);
 int cube_promb(const mdfunction<double,4> &f, const array<double,4> &a,
                const array<double,4> &b, double epsabs, double epsrel,
-               double &result, unsigned &neval);
+               double &result, unsigned &neval, double *error = nullptr);
 int cube_promb(const mdfunction<double,5> &f, const array<double,5> &a,
                const array<double,5> &b, double epsabs, double epsrel,
-               double &result, unsigned &neval);
+               double &result, unsigned &neval, double *error = nullptr);
 int cube_promb(const mdfunction<double,6> &f, const array<double,6> &a,
                const array<double,6> &b, double epsabs, double epsrel,
-               double &result, unsigned &neval);
+               double &result, unsigned &neval, double *error = nullptr);
 
 int cube_promb(const mdfunction<dcomplex,1> &f, const array<double,1> &a,
                const array<double,1> &b, double epsabs, double epsrel,
-               dcomplex &result, unsigned &neval);
+               dcomplex &result, unsigned &neval, dcomplex *error = nullptr);
 int cube_promb(const mdfunction<dcomplex,2> &f, const array<double,2> &a,
                const array<double,2> &b, double epsabs, double epsrel,
-               dcomplex &result, unsigned &neval);
+               dcomplex &result, unsigned &neval, dcomplex *error = nullptr);
 int cube_promb(const mdfunction<dcomplex,3> &f, const array<double,3> &a,
                const array<double,3> &b, double epsabs, double epsrel,
-               dcomplex &result, unsigned &neval);
+               dcomplex &result, unsigned &neval, dcomplex *error = nullptr);
 int cube_promb(const mdfunction<dcomplex,4> &f, const array<double,4> &a,
                const array<double,4> &b, double epsabs, double epsrel,
-               dcomplex &result, unsigned &neval);
+               dcomplex &result, unsigned &neval, dcomplex *error = nullptr);
 int cube_promb(const mdfunction<dcomplex,5> &f, const array<double,5> &a,
                const array<double,5> &b, double epsabs, double epsrel,
-               dcomplex &result, unsigned &neval);
+               dcomplex &result, unsigned &neval, dcomplex *error = nullptr);
 int cube_promb(const mdfunction<dcomplex,6> &f, const array<double,6> &a,
                const array<double,6> &b, double epsabs, double epsrel,
-               dcomplex &result, unsigned &neval);
+               dcomplex &result, unsigned &neval, dcomplex *error = nullptr);
 
 int cube_promb(const mdfunction<vector_d,1> &f, const array<double,1> &a,
                const array<double,1> &b, double epsabs, double epsrel,
                vector_d &result, unsigned &neval, int dirty,
-                Convergence<vector_d>::type compare = NULL);
+               Convergence<vector_d>::type compare = NULL, vector_d *error = nullptr);
 int cube_promb(const mdfunction<vector_d,2> &f, const array<double,2> &a,
                const array<double,2> &b, double epsabs, double epsrel,
                vector_d &result, unsigned &neval, int dirty,
-                Convergence<vector_d>::type compare = NULL);
+               Convergence<vector_d>::type compare = NULL, vector_d *error = nullptr);
 int cube_promb(const mdfunction<vector_d,3> &f, const array<double,3> &a,
                const array<double,3> &b, double epsabs, double epsrel,
                vector_d &result, unsigned &neval, int dirty,
-                Convergence<vector_d>::type compare = NULL);
+               Convergence<vector_d>::type compare = NULL, vector_d *error = nullptr);
 int cube_promb(const mdfunction<vector_d,4> &f, const array<double,4> &a,
                const array<double,4> &b, double epsabs, double epsrel,
                vector_d &result, unsigned &neval, int dirty,
-                Convergence<vector_d>::type compare = NULL);
+               Convergence<vector_d>::type compare = NULL, vector_d *error = nullptr);
 int cube_promb(const mdfunction<vector_d,5> &f, const array<double,5> &a,
                const array<double,5> &b, double epsabs, double epsrel,
                vector_d &result, unsigned &neval, int dirty,
-                Convergence<vector_d>::type compare = NULL);
+               Convergence<vector_d>::type compare = NULL, vector_d *error = nullptr);
 int cube_promb(const mdfunction<vector_d,6> &f, const array<double,6> &a,
                const array<double,6> &b, double epsabs, double epsrel,
                vector_d &result, unsigned &neval, int dirty,
-                Convergence<vector_d>::type compare = NULL);
+               Convergence<vector_d>::type compare = NULL, vector_d *error = nullptr);
 
 int cube_promb(const mdfunction<vector_z,1> &f, const array<double,1> &a,
                const array<double,1> &b, double epsabs, double epsrel,
                vector_z &result, unsigned &neval, int dirty,
-                Convergence<vector_z>::type compare = NULL);
+               Convergence<vector_z>::type compare = NULL, vector_z *error = nullptr);
 int cube_promb(const mdfunction<vector_z,2> &f, const array<double,2> &a,
                const array<double,2> &b, double epsabs, double epsrel,
                vector_z &result, unsigned &neval, int dirty,
-                Convergence<vector_z>::type compare = NULL);
+               Convergence<vector_z>::type compare = NULL, vector_z *error = nullptr);
 int cube_promb(const mdfunction<vector_z,3> &f, const array<double,3> &a,
                const array<double,3> &b, double epsabs, double epsrel,
                vector_z &result, unsigned &neval, int dirty,
-                Convergence<vector_z>::type compare = NULL);
+               Convergence<vector_z>::type compare = NULL, vector_z *error = nullptr);
 int cube_promb(const mdfunction<vector_z,4> &f, const array<double,4> &a,
                const array<double,4> &b, double epsabs, double epsrel,
                vector_z &result, unsigned &neval, int dirty,
-                Convergence<vector_z>::type compare = NULL);
+               Convergence<vector_z>::type compare = NULL, vector_z *error = nullptr);
 int cube_promb(const mdfunction<vector_z,5> &f, const array<double,5> &a,
                const array<double,5> &b, double epsabs, double epsrel,
                vector_z &result, unsigned &neval, int dirty,
-                Convergence<vector_z>::type compare = NULL);
+               Convergence<vector_z>::type compare = NULL, vector_z *error = nullptr);
 int cube_promb(const mdfunction<vector_z,6> &f, const array<double,6> &a,
                const array<double,6> &b, double epsabs, double epsrel,
                vector_z &result, unsigned &neval, int dirty,
-                Convergence<vector_z>::type compare = NULL);
+               Convergence<vector_z>::type compare = NULL, vector_z *error = nullptr);
 /**@}*/
 
 
