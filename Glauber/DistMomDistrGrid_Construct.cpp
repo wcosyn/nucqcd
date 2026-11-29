@@ -44,16 +44,14 @@ void DistMomDistrGrid::constructpwGrid(){
   for(int i=0; i<=getPgrid(); i++){
     p_hit = float(i)/getInvPstep();
     // radial integral of r G(r) j_l(p r): a 1D adaptive cubature to 1e-7 relative
-    Ftor_pw F;
-    F.grid = this;
-    numint::mdfunction<numint::vector_d,1> mdf;
-    mdf.func = &Ftor_pw::exec;
-    mdf.param = &F;
+    auto radial = [&](const numint::array<double,1> &x, numint::vector_d &out) {
+      out = numint::vector_d(1, intRhoRpw(x[0]));  // the integrator hands over an empty vector
+    };
     numint::array<double,1> lower = {{0.}};
     numint::array<double,1> upper = {{getPfsigrid()->getPnucleus()->getRange()}};
     numint::vector_d ret(1,0.);
     unsigned count=0;
-    numint::cube_adaptive(mdf,lower,upper,1.E-14,1.E-07,1E02,1E05,ret,count,0);
+    numint::cube({numint::IntegrationMethod::Adaptive,1.E-14,1.E-07,100,100000},radial,lower,upper,ret,count,0);
     double result = ret[0];
     rhopwgrid[i] = result*result*2.*getMass()/(sqrt(getMass()*getMass()+p_hit*p_hit)+getMass())*
 		    (getPfsigrid()->getPnucleus()->getJ_array()[getShellindex()]+1)/(4.*PI)*(2./PI);  //(2j+1)/(4pi)*(2/pi)
@@ -94,15 +92,10 @@ void DistMomDistrGrid::computePoint(const int i, const int j, const int k, const
       unsigned count=0;
       numint::array<double,3> lower = {{0.,-1.,0.}};
       numint::array<double,3> upper = {{getPfsigrid()->getPnucleus()->getRange(),1.,2.*PI}};
-      DistMomDistrGrid::Ftor_one F;
-      F.grid = this;
-      F.m = m;
-      numint::mdfunction<numint::vector_z,3> mdf;
-      mdf.func = &DistMomDistrGrid::Ftor_one::exec;
-      mdf.param = &F;
+      auto integrandFn = ctOnly? DistMomDistrGrid::klaas_distint_ct : DistMomDistrGrid::klaas_distint;
+      auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) { integrandFn(out, x[0], x[1], x[2], *this, m); };
       vector<complex<double> > ret(ctOnly? ngrids : number_of_Grids,0.);
-      F.f= ctOnly? DistMomDistrGrid::klaas_distint_ct : DistMomDistrGrid::klaas_distint;
-      numint::cube({integrator, absprec, prec, 2000, maxEval}, mdf, lower, upper, ret, count, 0);
+      numint::cube({integrator, absprec, prec, 2000, maxEval}, integrand, lower, upper, ret, count, 0);
       // the absolute precision of the next integrals: a tenth of the requested relative precision of this one (the first FSI grid).
       // (Until 2026-11 this read ret[i], with i the index in p: out of bounds for i >= ret.size(), see the ROADMAP.)
       if(abs(ret[0])*prec*0.1>absprec) absprec=abs(ret[0])*prec*0.1;

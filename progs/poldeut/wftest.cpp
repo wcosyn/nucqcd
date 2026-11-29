@@ -22,6 +22,7 @@ using namespace std;
 #include <Tools/Core/constants.hpp>
 #include <Tools/Core/RunLog.hpp>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 #include <Integrator/numint/numint2Cuba.hpp>
 using namespace nucqcd;
 
@@ -192,33 +193,16 @@ int main(int argc, char *argv[]){
     }
     cout << testsum2*sqrt(2./PI)*pow(nucqcd::inv_hbarc,3./2.) << " " << wf.GetWr(rad)/rad << endl;
 
-    struct Ftor {  //Carbon
+    
 
-        static void exec(const numint::array<double,3> &x, void *param, numint::vector_z &ret) {
-            Ftor &p = * (Ftor *) param;
-            //p.f(ret,x[0],x[1],x[2],*p.wfref,p.pvec);
-            p.f(ret,x[0],x[1],x[2],*p.wfref,p.pvec);
-        }
-        //InterpolatingWavefunction *wf;
-        Deuteron::Wavefunction *wfref;
-        nucqcd::Vector3 pvec;
-        //void (*f)(numint::vector_z &, double p, double costheta, double phi, InterpolatingWavefunction &wf, nucqcd::Vector3 &pvec);
-        void (*f)(numint::vector_z &, double p, double costheta, double phi, Deuteron::Wavefunction &wf, nucqcd::Vector3 &pvec);
-
-    };
-
-    Ftor F;
     //F.wf=&wf;
-    F.wfref=wfref;
-    F.pvec=nucqcd::Vector3(50.,40.,30.);
-    numint::mdfunction<numint::vector_z,3> mdfH;
-    mdfH.func = &Ftor::exec;
-    mdfH.param = &F;
 
     numint::array<double,3> lowerH = {{0.,-1.,0.}};  
     numint::array<double,3> upperH = {{1000.*r_grid,1.,2.*PI}};
     
-    F.f=int_3d;
+    nucqcd::Vector3 pvec(50.,40.,30.);
+    auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) { int_3d(out,x[0],x[1],x[2],*wfref,pvec); };
+    auto mdfH = numint::make_mdfunction<numint::vector_z,3>(integrand);
     vector<complex<double> > adapnorm(13,0.); 
     unsigned count=0;
     numint::cube_adaptive(mdfH,lowerH,upperH,1.E-30,1.E-03,2E02,4E04,adapnorm,count,0); 

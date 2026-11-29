@@ -214,16 +214,11 @@ void EMQEHadronCurrent::getMatrixEl(Kinematics2to2 &tk, Matrix<2,3> & matrixel, 
 
   numint::array<double,3> lower = {{0.,-1.,0.}};
   numint::array<double,3> upper = {{pnucl->getRange(),1.,2.*PI}};
-  EMQEHadronCurrent::Ftor_one F;
-  F.model = this;
-  F.SRC = SRC;
-  F.pw = pw;
-  numint::mdfunction<numint::vector_z,3> mdf;
-  mdf.func = &Ftor_one::exec;
-  mdf.param = &F;
+  auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) {
+    EMQEHadronCurrent::klaas_one_amp(out, x[0], x[1], x[2], *this, SRC, pw);
+  };
   numint::vector_z ret(12,0.);
-  F.f=EMQEHadronCurrent::klaas_one_amp;
-  res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, mdf, lower, upper, ret, count, 0);
+  res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, integrand, lower, upper, ret, count, 0);
   if(CT){
     for(int j=0;j<2;++j){
 	for(int i=0;i<3;i++) matrixel(j,i)=ret[j*6+2*i+1];
@@ -297,16 +292,11 @@ void EMQEHadronCurrent::getAllMatrixElMult(Kinematics2to2 &tk, Matrix<2,3> *matr
 
 	numint::array<double,3> lower = {{0.,-1.,0.}};
 	numint::array<double,3> upper = {{pnucl->getRange(),1.,2.*PI}};
-	EMQEHadronCurrent::Ftor_one F;
-	F.model = this;
-	F.SRC = thick;
-	F.pw = total;
-	numint::mdfunction<numint::vector_z,3> mdf;
-	mdf.func = &Ftor_one::exec;
-	mdf.param = &F;
+	auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) {
+	  EMQEHadronCurrent::klaas_mult_amp(out, x[0], x[1], x[2], *this, thick, total);
+	};
 	numint::vector_z ret(total,0.);
-	F.f=EMQEHadronCurrent::klaas_mult_amp;
-	res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, mdf, lower, upper, ret, count, 0);
+	res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, integrand, lower, upper, ret, count, 0);
 	for(int k=0;k<total;++k) matrixel[k](spinout,photopol) = ret[k];
 //       cout << shellindex << " " << m << " " << spinout << " " << photopol << " " << matrixel[0](spinout,photopol) << 
 // 	" " << matrixel[1](spinout,photopol) << " " << matrixel[total-1](spinout,photopol) << " " << res << " " << count << endl;
@@ -395,15 +385,10 @@ void EMQEHadronCurrent::getAllMatrixEl(Kinematics2to2 &tk, Matrix<2,3> *matrixel
 
     numint::array<double,3> lower = {{0.,-1.,0.}};
     numint::array<double,3> upper = {{pnucl->getRange(),1.,2.*PI}};
-    EMQEHadronCurrent::Ftor_one F;
-    F.model = this;
-    F.SRC = thick;
-    F.pw = total;
-    numint::mdfunction<numint::vector_z,3> mdf;
-    mdf.func = &Ftor_one::exec;
-    mdf.param = &F;
+    auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) {
+      EMQEHadronCurrent::klaas_all_amp(out, x[0], x[1], x[2], *this, thick, total);
+    };
     numint::vector_z ret(total*6,0.);
-    F.f=EMQEHadronCurrent::klaas_all_amp;
 
   //     numint::array<double,1> lower = {{0.,}};
   //     numint::array<double,1> upper = {{pnucl->getRange()}};
@@ -417,7 +402,7 @@ void EMQEHadronCurrent::getAllMatrixEl(Kinematics2to2 &tk, Matrix<2,3> *matrixel
   //     numint::vector_z ret(total*6,0.);
   //     F.f=EMQEHadronCurrent::klaas_all_radial;
 
-    res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, mdf, lower, upper, ret, count, 0);
+    res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, integrand, lower, upper, ret, count, 0);
     for(int k=0;k<total;++k){
 	for(int j=0;j<2;++j){
 	  for(int i=0;i<3;i++) matrixel[k](j,i)=ret[j*total*3+total*i+k];
@@ -440,29 +425,17 @@ void EMQEHadronCurrent::getAllMatrixEl(Kinematics2to2 &tk, Matrix<2,3> *matrixel
 
     numint::array<double,3> lower = {{0.,-1.,0.}};
     numint::array<double,3> upper = {{pnucl->getRange(),1.,2.*PI}};
-    EMQEHadronCurrent::Ftor_medium F;
-    F.model = this;
-    F.thick = thick;
-    F.total = total;
-    F.spindown=Spinor::Bar(Spinor(pf,tk.GetHyperonMass(),
+    Matrix<1,4> spindown=Spinor::Bar(Spinor(pf,tk.GetHyperonMass(),
 				      Spinor::Polarization(0.,0.,Spinor::Polarization::kDown),Spinor::kUnity));
-    F.spinup=Spinor::Bar(Spinor(pf,tk.GetHyperonMass(),
+    Matrix<1,4> spinup=Spinor::Bar(Spinor(pf,tk.GetHyperonMass(),
 				    Spinor::Polarization(0.,0.,Spinor::Polarization::kUp),Spinor::kUnity));
-    F.medium=medium;
-    F.current=current;
-    F.q=q;
-    F.pi=pi;
-    F.pf=pf;
-    F.polmin=polVectorMin;
-    F.polplus=polVectorPlus;
-    F.pol0=polVector0;
-    numint::mdfunction<numint::vector_z,3> mdf;
-    mdf.func = &Ftor_medium::exec;
-    mdf.param = &F;
+    auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) {
+      EMQEHadronCurrent::klaas_all_amp_medium(out, x[0], x[1], x[2], *this, thick, total, spinup, spindown, medium, q, pi, pf,
+					      polVectorMin, polVectorPlus, polVector0, current);
+    };
     numint::vector_z ret(total*6,0.);
-    F.f=EMQEHadronCurrent::klaas_all_amp_medium;
 
-    res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, mdf, lower, upper, ret, count, 0);
+    res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, integrand, lower, upper, ret, count, 0);
     for(int k=0;k<total;++k){
 	for(int j=0;j<2;++j){
 	  for(int i=0;i<3;i++) matrixel[k](j,i)=ret[j*total*3+total*i+k];
@@ -693,18 +666,12 @@ void EMQEHadronCurrent::klaas_all_radial(numint::vector_z & results, double r,
   results=numint::vector_z(total*6,0.);
   numint::array<double,2> lower = {{-1.,0.}};
   numint::array<double,2> upper = {{1.,2.*PI}};
-  EMQEHadronCurrent::Ftor_angles F;
-  F.model = &model;
-  F.thick = thick;
-  F.total = total;
-  F.r=r;
-  numint::mdfunction<numint::vector_z,2> mdf;
-  mdf.func = &Ftor_angles::exec;
-  mdf.param = &F;
+  auto integrand = [&](const numint::array<double,2> &x, numint::vector_z &out) {
+    EMQEHadronCurrent::klaas_all_angular(out, x[0], x[1], model, thick, total, r);
+  };
 //   numint::vector_z ret(total*6,0.);
-  F.f=EMQEHadronCurrent::klaas_all_angular;
   unsigned count=0;
-  numint::cube({model.getIntegrator(), 1.E-08, model.getPrec(), 1000, 2000000}, mdf, lower, upper, results, count, 0);
+  numint::cube({model.getIntegrator(), 1.E-08, model.getPrec(), 1000, 2000000}, integrand, lower, upper, results, count, 0);
   for(int i=0;i<total*6;++i) results[i]*=r;  
   return;
 }

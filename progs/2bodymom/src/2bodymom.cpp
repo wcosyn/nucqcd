@@ -1,4 +1,5 @@
 #include "2bodymom.hpp"
+#include <Integrator/numint/cube.hpp>
 #include <Tools/Core/RunLog.hpp>
 #include "event.hpp"
 #include "parser.hpp"
@@ -45,50 +46,6 @@ int main(int argc, char** argv){
 	//---------------------------
 }
 
-// integration structs
-struct F {
-	static void exec(const numint::array<double,3> &x, void *param, complex<double> &ret){
-		F &p = * (F *) param; // cast void pointer to an struct F pointer
-		p.f(ret,x,p.P,p.u_pm,p.u_ps,p.nuc,p.shellindex1,p.m1,p.shellindex2,p.m2);
-	}
-	MeanFieldNucleusThick* nuc;
-	Spinor *u_pm,*u_ps;
-	int shellindex1,m1,shellindex2,m2;
-	nucqcd::Vector3 P;
-
-	void (*f)(complex<double>& , const numint::array<double,3>&, nucqcd::Vector3& P,Spinor*, Spinor*, MeanFieldNucleusThick*, int, int,int,int);
-};
-/** a struct for elastic nucleon nucleon rescattering **/
-struct F_Glauber : F { 
-	static void exec(const numint::array<double,3> &x, void *param, complex<double> &ret){
-		F_Glauber &p = * (F_Glauber *) param; // cast void pointer to an struct F pointer
-		p.f(ret,x,p.P,p.u_pm,p.u_ps,p.nuc,p.shellindex1,p.m1,p.shellindex2,p.m2,p.grid);
-	}
-	GlauberGridThick* grid;
-	
-	void (*f)(complex<double>& , const numint::array<double,3>&, nucqcd::Vector3& P,Spinor*, Spinor*, MeanFieldNucleusThick*,int, int,int,int,GlauberGridThick*);
-};
-/** a struct for single charge exchange nucleon nucleon rescattering **/
-struct F_SCX : F {
-	static void exec(const numint::array<double,3> &x, void* param, complex<double> &ret){
-		F_SCX &p = * (F_SCX *) param;
-		p.f(ret,x,p.P,p.u_pm,p.u_ps,p.nuc,p.shellindex1,p.m1,p.shellindex2,p.m2,p.grid);
-	}
-	GlauberGridThick_SCX* grid;
-
-	void (*f)(complex<double>&, const numint::array<double,3>&, nucqcd::Vector3& P,Spinor*,Spinor*,MeanFieldNucleusThick*,int,int,int,int,GlauberGridThick_SCX* grid);
-};
-
-/** a struct for single elastic scattering nucleon nucleon rescattering **/
-struct F_SEL : F {
-	static void exec(const numint::array<double,3> &x, void* param, complex<double> &ret){
-		F_SEL &p = * (F_SEL *) param;
-		p.f(ret,x,p.P,p.u_pm,p.u_ps,p.nuc,p.shellindex1,p.m1,p.shellindex2,p.m2,p.grid);
-	}
-	GlauberGridThick_SEL* grid;
-
-	void (*f)(complex<double>&, const numint::array<double,3>&, nucqcd::Vector3& P,Spinor*,Spinor*,MeanFieldNucleusThick*,int,int,int,int,GlauberGridThick_SEL* grid);
-};
 /** expose dist2bodymom function so that i can use it in python or whatever **/
 /*extern "C" double dist2bodymom(void* nuc,int stat,
 					 double xB,
@@ -162,27 +119,21 @@ void dist2bodymom_SEL(MeanFieldNucleusThick& nuc,Event& e,double& res,double& er
 	// prepare integration
 	numint::array<double,3> lowerb = {{0.,1.,0.}}; // r, cos(theta), phi
 	numint::array<double,3> upperb = {{nuc.getRange(),-1,2.*PI}}; // r, cos(theta), phi
-	numint::mdfunction<complex<double>,3> mdf;
-
-	// make struct and set struct parameters
-	F_SEL f;
-	f.nuc = &nuc;
-	f.f = integrandum_SEL;
-	mdf.func = &F_SEL::exec;
-	mdf.param = &f;
-	f.shellindex1 = e.shellindex1;
-	f.shellindex2 = e.shellindex2;
-	f.P = e.k1 + e.p2; // c.m. momentum
-	f.grid = &grid;
+	// integrand: the loops below set the spinors and the magnetic quantum numbers
+	Spinor *u_pm = nullptr, *u_ps = nullptr;
+	int shellindex1 = e.shellindex1, shellindex2 = e.shellindex2, fm1 = 0, fm2 = 0;
+	nucqcd::Vector3 P = e.k1 + e.p2; // c.m. momentum
+	auto integrand = [&](const numint::array<double,3> &x, complex<double> &out) { integrandum_SEL(out,x,P,u_pm,u_ps,&nuc,shellindex1,fm1,shellindex2,fm2,&grid); };
+	auto mdf = numint::make_mdfunction<complex<double>,3>(integrand);
 	Spinor::Polarization::State pol[2] = {Spinor::Polarization::kDown,Spinor::Polarization::kUp}; // make a list to use my beloved basic forloops
 	for (int s1=0; s1<2; s1++) // sum m_s1
 	{
 		Spinor u_k1 = Spinor(f_k1,e.mass1,Spinor::Polarization(0.,0.,pol[s1]),Spinor::kUnity);
-		f.u_pm = &u_k1;
+		u_pm = &u_k1;
 		for (int s2=0; s2<2; s2++) // sum m_s2
 		{
 			Spinor u_p2 = Spinor(f_p2,e.mass2,Spinor::Polarization(0.,0.,pol[s2]),Spinor::kUnity);
-			f.u_ps = &u_p2;
+			u_ps = &u_p2;
 			for (int m1 = -nuc.getJ_array()[e.shellindex1]; m1 <= nuc.getJ_array()[e.shellindex1]; m1+=2) // sum m1
 			{
 				// if shellindices are equal, m2 > m1 else we will have double counting!!!
@@ -191,8 +142,8 @@ void dist2bodymom_SEL(MeanFieldNucleusThick& nuc,Event& e,double& res,double& er
 					if ((e.shellindex1==e.shellindex2) && (m1==m2)) m2+=2; // pauli!!!
 					if (m2 > nuc.getJ_array()[e.shellindex2]) break; // we tried to change m2 because pauli but m2 is now too large
 					//cout << "shellind 1 : " << setw(2) << e.shellindex1 << " shellind2 " << setw(2) <<e.shellindex2 <<" m1 : " << setw(2) << m1 << " , m2 : " << setw(2) << m2 << " pol1 : " << setw(2) << pol[s1] << " pol2: " << setw(2) << pol[s2] << endl;
-					f.m1 = m1;
-					f.m2 = m2;
+					fm1 = m1;
+					fm2 = m2;
 					int minEval =  20000;
 					int maxEval = 100000;
 					//unsigned count;
@@ -245,27 +196,21 @@ void dist2bodymom_SCX(MeanFieldNucleusThick& nuc,Event& e,double& res,double& er
 	// prepare integration
 	numint::array<double,3> lowerb = {{0.,1.,0.}}; // r, cos(theta), phi
 	numint::array<double,3> upperb = {{nuc.getRange(),-1,2.*PI}}; // r, cos(theta), phi
-	numint::mdfunction<complex<double>,3> mdf;
-
-	// make struct and set struct parameters
-	F_SCX f;
-	f.nuc = &nuc;
-	f.f = integrandum_SCX;
-	mdf.func = &F_SCX::exec;
-	mdf.param = &f;
-	f.shellindex1 = e.shellindex1;
-	f.shellindex2 = e.shellindex2;
-	f.P = e.k1 + e.p2; // c.m. momentum
-	f.grid = &grid;
+	// integrand: the loops below set the spinors and the magnetic quantum numbers
+	Spinor *u_pm = nullptr, *u_ps = nullptr;
+	int shellindex1 = e.shellindex1, shellindex2 = e.shellindex2, fm1 = 0, fm2 = 0;
+	nucqcd::Vector3 P = e.k1 + e.p2; // c.m. momentum
+	auto integrand = [&](const numint::array<double,3> &x, complex<double> &out) { integrandum_SCX(out,x,P,u_pm,u_ps,&nuc,shellindex1,fm1,shellindex2,fm2,&grid); };
+	auto mdf = numint::make_mdfunction<complex<double>,3>(integrand);
 	Spinor::Polarization::State pol[2] = {Spinor::Polarization::kDown,Spinor::Polarization::kUp}; // make a list to use my beloved basic forloops
 	for (int s1=0; s1<2; s1++) // sum m_s1
 	{
 		Spinor u_k1 = Spinor(f_k1,e.mass1,Spinor::Polarization(0.,0.,pol[s1]),Spinor::kUnity);
-		f.u_pm = &u_k1;
+		u_pm = &u_k1;
 		for (int s2=0; s2<2; s2++) // sum m_s2
 		{
 			Spinor u_p2 = Spinor(f_p2,e.mass2,Spinor::Polarization(0.,0.,pol[s2]),Spinor::kUnity);
-			f.u_ps = &u_p2;
+			u_ps = &u_p2;
 			for (int m1 = -nuc.getJ_array()[e.shellindex1]; m1 <= nuc.getJ_array()[e.shellindex1]; m1+=2) // sum m1
 			{
 				// if shellindices are equal, m2 > m1 else we will have double counting!!!
@@ -274,8 +219,8 @@ void dist2bodymom_SCX(MeanFieldNucleusThick& nuc,Event& e,double& res,double& er
 					if ((e.shellindex1==e.shellindex2) && (m1==m2)) m2+=2; // pauli!!!
 					if (m2 > nuc.getJ_array()[e.shellindex2]) break; // we tried to change m2 because pauli but m2 is now too large
 					//cout << "shellind 1 : " << setw(2) << e.shellindex1 << " shellind2 " << setw(2) <<e.shellindex2 <<" m1 : " << setw(2) << m1 << " , m2 : " << setw(2) << m2 << " pol1 : " << setw(2) << pol[s1] << " pol2: " << setw(2) << pol[s2] << endl;
-					f.m1 = m1;
-					f.m2 = m2;
+					fm1 = m1;
+					fm2 = m2;
 					int minEval =  20000;
 					int maxEval = 100000;
 					//unsigned count;
@@ -333,27 +278,21 @@ void dist2bodymom_glauber(MeanFieldNucleusThick& nuc,Event& e,double& res,double
 	// prepare integration
 	numint::array<double,3> lowerb = {{0.,1.,0.}}; // r, cos(theta), phi
 	numint::array<double,3> upperb = {{nuc.getRange(),-1,2.*PI}}; // r, cos(theta), phi
-	numint::mdfunction<complex<double>,3> mdf;
-
-	// make struct and set struct parameters
-	F_Glauber f;
-	f.nuc = &nuc;
-	f.f = integrandum_glauber;
-	mdf.func = &F_Glauber::exec;
-	mdf.param = &f;
-	f.shellindex1 = e.shellindex1;
-	f.shellindex2 = e.shellindex2;
-	f.P = e.k1 + e.p2; // c.m. momentum
-	f.grid = &grid;
+	// integrand: the loops below set the spinors and the magnetic quantum numbers
+	Spinor *u_pm = nullptr, *u_ps = nullptr;
+	int shellindex1 = e.shellindex1, shellindex2 = e.shellindex2, fm1 = 0, fm2 = 0;
+	nucqcd::Vector3 P = e.k1 + e.p2; // c.m. momentum
+	auto integrand = [&](const numint::array<double,3> &x, complex<double> &out) { integrandum_glauber(out,x,P,u_pm,u_ps,&nuc,shellindex1,fm1,shellindex2,fm2,&grid); };
+	auto mdf = numint::make_mdfunction<complex<double>,3>(integrand);
 	Spinor::Polarization::State pol[2] = {Spinor::Polarization::kDown,Spinor::Polarization::kUp}; // make a list to use my beloved basic forloops
 	for (int s1=0; s1<2; s1++) // sum m_s1
 	{
 		Spinor u_k1 = Spinor(f_k1,e.mass1,Spinor::Polarization(0.,0.,pol[s1]),Spinor::kUnity);
-		f.u_pm = &u_k1;
+		u_pm = &u_k1;
 		for (int s2=0; s2<2; s2++) // sum m_s2
 		{
 			Spinor u_p2 = Spinor(f_p2,e.mass2,Spinor::Polarization(0.,0.,pol[s2]),Spinor::kUnity);
-			f.u_ps = &u_p2;
+			u_ps = &u_p2;
 			for (int m1 = -nuc.getJ_array()[e.shellindex1]; m1 <= nuc.getJ_array()[e.shellindex1]; m1+=2) // sum m1
 			{
 				// if shellindices are equal, m2 > m1 else we will have double counting!!!
@@ -365,8 +304,8 @@ void dist2bodymom_glauber(MeanFieldNucleusThick& nuc,Event& e,double& res,double
 					grid.clearKnockout();
 					grid.addKnockout(e.shellindex1,m1);
 					grid.addKnockout(e.shellindex2,m2);
-					f.m1 = m1;
-					f.m2 = m2;
+					fm1 = m1;
+					fm2 = m2;
 					int minEval =  20000;
 					int maxEval = 100000;
 					//unsigned count;
@@ -405,27 +344,22 @@ void dist2bodymom_rpwia(MeanFieldNucleusThick& nuc,Event& e,double& res,double& 
 	// prepare integration
 	numint::array<double,3> lowerb = {{0.,1.,0.}}; // r, cos(theta), phi
 	numint::array<double,3> upperb = {{nuc.getRange(),-1,2.*PI}}; // r, cos(theta), phi
-	numint::mdfunction<complex<double>,3> mdf;
-
-	// make struct and set struct parameters
-	F f;
-	f.nuc = &nuc;
-	f.f = integrandum_rwpia;
-	mdf.func = &F::exec;
-	mdf.param = &f;
-	f.shellindex1 = e.shellindex1;
-	f.shellindex2 = e.shellindex2;
-	f.P = e.k1 + e.p2 ; // c.m. momentum P = k1 + p2
+	// integrand: the loops below set the spinors and the magnetic quantum numbers
+	Spinor *u_pm = nullptr, *u_ps = nullptr;
+	int shellindex1 = e.shellindex1, shellindex2 = e.shellindex2, fm1 = 0, fm2 = 0;
+	nucqcd::Vector3 P = e.k1 + e.p2; // c.m. momentum P = k1 + p2
+	auto integrand = [&](const numint::array<double,3> &x, complex<double> &out) { integrandum_rwpia(out,x,P,u_pm,u_ps,&nuc,shellindex1,fm1,shellindex2,fm2); };
+	auto mdf = numint::make_mdfunction<complex<double>,3>(integrand);
 	//cout << vecString(f.P) << "\t Mag: " << f.P.Mag() << "\t";
 	Spinor::Polarization::State pol[2] = {Spinor::Polarization::kDown,Spinor::Polarization::kUp}; // make a list to use my beloved basic forloops
 	for (int s1=0; s1<2; s1++) // sum s_1
 	{
 		Spinor u_k1 = Spinor(f_k1,e.mass1,Spinor::Polarization(0.,0.,pol[s1]),Spinor::kUnity);
-		f.u_pm = &u_k1;
+		u_pm = &u_k1;
 		for (int s2=0; s2<2; s2++) // sum s_2
 		{
 			Spinor u_p2 = Spinor(f_p2,e.mass2,Spinor::Polarization(0.,0.,pol[s2]),Spinor::kUnity);
-			f.u_ps = &u_p2;
+			u_ps = &u_p2;
 			for (int m1 = -nuc.getJ_array()[e.shellindex1]; m1 <= nuc.getJ_array()[e.shellindex1]; m1+=2) // sum m1
 			{
 				// if shellindices are equal, m2 > m1 else we will have double counting!!!
@@ -439,8 +373,8 @@ void dist2bodymom_rpwia(MeanFieldNucleusThick& nuc,Event& e,double& res,double& 
 					//cout << vecString(f.P) << endl;
 					//Matrix<4,1> pmmat = u_pm;
 					//cout << "Spinor pm: [" << pmmat(0,0) << ", " << pmmat(1,0) << ", " << pmmat(2,0) << ", " << pmmat(3,0) << "]" << endl;
-					f.m1 = m1;
-					f.m2 = m2;
+					fm1 = m1;
+					fm2 = m2;
 					//double prec=1e-08;
 					//complex<double> ret;
 					int minEval =  20000;

@@ -24,6 +24,7 @@ using namespace std;
 #include <Tools/Core/Utilfunctions.hpp>
 #include <vector>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 #include <Glauber/OneGlauberGrid.hpp>
 #include <Glauber/MeanFieldSpinor.hpp>
 #include <Tools/Core/AuxFunction.hpp>
@@ -49,22 +50,7 @@ double getSigmaT(double u, double Q2);
 void rhoD(std::vector<double> &cross, MeanFieldNucleusThick * pnucleus, Kinematics2to3 * pkin, OneGlauberGrid * pgrid, int shellindex, int maxEval);
 
 //for radial integral in distorted momentum distribution
-struct Ftor_one {
 
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_z &ret) {
-      Ftor_one &p = * (Ftor_one *) param;
-      p.f(ret,x[0],x[1],x[2],p.pnucleus,p.pgrid,p.pmiss, p.pspinoru, p.shellindex, p.mindex);
-    }
-    MeanFieldNucleusThick *pnucleus;
-    OneGlauberGrid *pgrid;
-    nucqcd::Vector3 pmiss;
-    Spinor *pspinoru;
-    int shellindex;
-    int mindex;
-    void (*f)(numint::vector_z & res, double r, double costheta, double phi, MeanFieldNucleusThick * pnucleus, OneGlauberGrid *pgrid,
-        nucqcd::Vector3 &pmiss, Spinor * pspinoru, int shellindex, int mindex);
-  };
 
 void int_r3(numint::vector_z & res, double r, double costheta, double phi, MeanFieldNucleusThick * pnucleus, OneGlauberGrid *grid,
         nucqcd::Vector3 &pmiss, Spinor *spinoru, int shellindex, int mindex);
@@ -162,37 +148,10 @@ int main(int argc, char *argv[])
 //   cout << max << endl;
 
   //integration structure.
-  struct Ftor {
-
-    static void exec(const numint::array<double,2> &x, void *param, numint::vector_d &ret) {
-      Ftor &p = * (Ftor *) param;
-      p.f(ret,x[0],x[1],p.pNucleus,p.elec,p.pgrid,p.Q2,p.omega,p.EN,p.thetaN);
-    }
-    MeanFieldNucleusThick *pNucleus;
-    ElectronKinematics *elec;
-    OneGlauberGrid *pgrid;
-    double Q2;
-    double omega;
-    double EN;
-    double thetaN;
-    void (*f)(numint::vector_d &, double cospicm, double phiphicm, MeanFieldNucleusThick *pNucleus, ElectronKinematics *elec,
-	            OneGlauberGrid *pgrid, double Q2, double omega, double EN, double thetaN);
-
-  };
+  
 
   //initialize integration object + parameters needed to calculate integrals
-  Ftor F;
-  F.pNucleus = &Nucleus;
-  F.elec=elec;
-  F.pgrid=&grid;
-  F.Q2=Q2;
-  F.omega=omega;
-  F.EN=EN;
-  F.thetaN=thetaN;
 
-  numint::mdfunction<numint::vector_d,2> mdf;
-  mdf.func = &Ftor::exec;
-  mdf.param = &F;
 
   unsigned neval = 0;
   numint::array<double,2> lower = {{-1.,0.}};
@@ -200,7 +159,8 @@ int main(int argc, char *argv[])
   
 
 
-  F.f=adap_intpiCM;
+  auto integrand = [&](const numint::array<double,2> &x, numint::vector_d &out) { adap_intpiCM(out,x[0],x[1],(&Nucleus),elec,(&grid),Q2,omega,EN,thetaN); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,2>(integrand);
   unsigned count=0;
    numint::cube_adaptive(mdf,lower,upper,1.E-20,1.E-04,1.E02,1.E05,totalcross,count,0);
   
@@ -322,18 +282,9 @@ void rhoD(std::vector<double> &cross, MeanFieldNucleusThick * pnucleus, Kinemati
       
       numint::array<double,3> lower = {{0.,-1.,0.}};
       numint::array<double,3> upper = {{pnucleus->getRange(),1.,2.*PI}};
-      Ftor_one F;
-      F.pnucleus = pnucleus;
-      F.pgrid = pgrid;
-      F.pmiss = pmiss;
-      F.pspinoru = &spinoru;
-      F.shellindex=shellindex;
-      F.mindex = m;
-      numint::mdfunction<numint::vector_z,3> mdf;
-      mdf.func = &Ftor_one::exec;
-      mdf.param = &F;
       numint::vector_z ret(3,0.);
-      F.f=int_r3;
+      auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) { int_r3(out,x[0],x[1],x[2],pnucleus,pgrid,pmiss, (&spinoru), shellindex, m); };
+      auto mdf = numint::make_mdfunction<numint::vector_z,3>(integrand);
       unsigned count=0;
       numint::cube_adaptive(mdf,lower,upper,1.E-08,1.E-04,1E03,maxEval,ret,count,0);
       

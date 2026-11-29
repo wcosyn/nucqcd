@@ -67,16 +67,9 @@ void OneGlauberGrid::calcGlauberphasesBoth(const int i, const int j, const int k
       double deeserror=0.;
 	numint::array<double,3> lower = {{1.E-06,getParticles()[0].getHitz(),0.}};
 	numint::array<double,3> upper = {{getPnucleus()->getRange(),getPnucleus()->getRange(),0.5*PI}};
-	OneGlauberGrid::Ftor_one F;
-	F.grid = this;
-	F.level = level;
-	F.mm = mm;
-	numint::mdfunction<numint::vector_d,3> mdf;
-	mdf.func = &Ftor_one::exec;
-	mdf.param = &F;
+	auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &out) { OneGlauberGrid::klaas_one_bound(out, x[0], x[1], x[2], *this, level, mm); };
 	vector<double> ret(2,0.);
-	F.f=OneGlauberGrid::klaas_one_bound;
-	res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, mdf, lower, upper, ret, count, 0);
+	res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, integrand, lower, upper, ret, count, 0);
 	results[0]=ret[0]; results[1]=ret[1];
 	
       
@@ -99,16 +92,9 @@ void OneGlauberGrid::calcGlauberphasesCt(const int i, const int j, const int k){
       double deeserror=0.;
 	numint::array<double,3> lower = {{1.E-06,getParticles()[0].getHitz(),0.}};
 	numint::array<double,3> upper = {{getPnucleus()->getRange(),getPnucleus()->getRange(),0.5*PI}};
-	OneGlauberGrid::Ftor_one F;
-	F.grid = this;
-	F.level = level;
-	F.mm = mm;
-	numint::mdfunction<numint::vector_d,3> mdf;
-	mdf.func = &Ftor_one::exec;
-	mdf.param = &F;
+	auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &out) { OneGlauberGrid::klaas_one_bound_ct(out, x[0], x[1], x[2], *this, level, mm); };
 	vector<double> ret(2,0.);
-	F.f=OneGlauberGrid::klaas_one_bound_ct;
-	res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, mdf, lower, upper, ret, count, 0);
+	res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, integrand, lower, upper, ret, count, 0);
 	results=ret[0];
 	
       

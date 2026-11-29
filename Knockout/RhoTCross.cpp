@@ -80,19 +80,10 @@ void RhoTCross::getCrosst(double *results, const double Ebeam, const double Q2, 
   numint::array<double,3> lower = {{0.,-1.,0.}};
   numint::array<double,3> upper = {{pmax*1.E-03,1.,2.*PI}};
   
-  RhoTCross::Ftor_rho F;
-  F.cross = this;
-  F.Q2=Q2;
-  F.nu=nu;
-  F.qvec=qvec;
-  F.t=t;
-  F.Erho=0.;
-  F.prho=0.;
-  numint::mdfunction<numint::vector_d,3> mdf;
-  mdf.func = &Ftor_rho::exec;
-  mdf.param = &F;
-  F.f=klaas_rho_t;
-  res = numint::cube({integrator, abserror, 1.E-03, 1000, maxEval}, mdf, lower, upper, ret, count, 0);
+  auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &out) {
+    klaas_rho_t(out, x[0], x[1], x[2], *this, Q2, nu, qvec, t, 0., 0.);
+  };
+  res = numint::cube({integrator, abserror, 1.E-03, 1000, maxEval}, integrand, lower, upper, ret, count, 0);
   for(int i=0;i<nrofcross;++i) results[i]=ret[i];
   if(ret[2]*1.E-04>abserror) {abserror=ret[2]*1.E-04; }
   for(int i=0;i<nrofcross;i++) results[i]*= nucqcd::alpha_em*(Ebeam-nu)/(2.*pow(2.*PI,2.)*Ebeam*Q2*(1.-epsilon))*pow(nucqcd::inv_hbarc*1.E03,3.)/nucleusthick.getA()/(2.*qvec);
@@ -134,19 +125,10 @@ void RhoTCross::getCrossz(double *results, const double Ebeam,  const double Q2,
   numint::array<double,3> lower = {{0.,-1.,0.}};
   numint::array<double,3> upper = {{pmax*1.E-03,1.,2.*PI}};
   
-  RhoTCross::Ftor_rho F;
-  F.cross = this;
-  F.Q2=Q2;
-  F.nu=nu;
-  F.qvec=qvec;
-  F.t=0.;
-  F.Erho=Erho;
-  F.prho=prho;
-  numint::mdfunction<numint::vector_d,3> mdf;
-  mdf.func = &Ftor_rho::exec;
-  mdf.param = &F;
-  F.f=klaas_rho_z;
-  res = numint::cube({integrator, abserror, 1.E-03, 1000, maxEval}, mdf, lower, upper, ret, count, 0);
+  auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &out) {
+    klaas_rho_z(out, x[0], x[1], x[2], *this, Q2, nu, qvec, 0., Erho, prho);
+  };
+  res = numint::cube({integrator, abserror, 1.E-03, 1000, maxEval}, integrand, lower, upper, ret, count, 0);
   for(int i=0;i<nrofcross;++i) results[i]=ret[i];
   if(ret[2]*1.E-04>abserror)  {abserror=ret[2]*1.E-04; }
   

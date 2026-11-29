@@ -30,6 +30,7 @@ using namespace std;
 #include <Tools/Core/Utilfunctions.hpp>
 //headers for integration 
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 #include <Integrator/numint/numint2Cuba.hpp>
 
 #include "fluxes.h"
@@ -41,53 +42,9 @@ using namespace nucqcd;
 
 
 //integration struct 
-struct Ftor {  //Carbon
 
-  static void exec(const numint::array<double,3> &x, void *param, numint::vector_d &ret) {
-    Ftor &p = * (Ftor *) param;
-    p.f(ret,x[0],x[1],x[2],*p.pNucleus,p.lepton_id,p.current,p.En_out,
-        p.prec,p.integrator,p.homedir,p.maxEval,p.charged,p.screening,p.enable_romea,
-        p.max_initial_nucl_mom,p.min_final_nucl_mom,p.pw, p.exp
-       );
-  }
-  MeanFieldNucleusThick *pNucleus;
-  string lepton_id;
-  int current;
-  double En_out;
-  double prec;
-  IntegrationMethod integrator;
-  string homedir;
-  int maxEval;
-  bool charged;
-  bool screening;
-  bool enable_romea;
-  double max_initial_nucl_mom;
-  double min_final_nucl_mom;
-  int pw;
-  int maxEvalweakamp;
-  string exp;
-  void (*f)(numint::vector_d &, double E_omega, double costheta_mu, double E_in,
-            MeanFieldNucleusThick &pNucleus, string lepton_id, int current, double En_out,
-            double prec, IntegrationMethod integrator, string homedir, int maxEval, bool charged, bool screening, bool enable_romea,
-            double max_initial_nucl_mom, double min_final_nucl_mom, int pw, string exp
-           );
 
-};
-
-struct FtorH {  //Hydrogen
-
-  static void exec(const numint::array<double,1> &x, void *param, numint::vector_d &ret) {
-    FtorH &p = * (FtorH *) param;
-    p.f(ret,x[0],p.En_out,p.charged,p.maxbeam,p.exp,p.lepton_id);
-  }
-  double En_out;
-  bool charged;
-  double maxbeam;
-  string exp;
-  string lepton_id;
-  void (*f)(numint::vector_d &, double E_out, double En_out, bool charged, double maxbeam, string exp, string lepton_id);
-
-}; 
+ 
 
 
 
@@ -280,21 +237,13 @@ int main(int argc, char *argv[])
   cout << "E_nuH_low=" << E_nuH_low << "  E_muH_hi=" << E_nuH_hi << endl << endl;
  
 
-  FtorH FH;
-  FH.En_out=En_out;
-  FH.charged=charged;
-  FH.exp=exp;
-  FH.maxbeam=maxbeam;
-  FH.lepton_id=lepton_id;
 
-  numint::mdfunction<numint::vector_d,1> mdfH;
-  mdfH.func = &FtorH::exec;
-  mdfH.param = &FH;
 
   numint::array<double,1> lowerH = {{minbeam}};  
   numint::array<double,1> upperH = {{maxbeam}};
   
-  FH.f=int_hydr;
+  auto integrandH = [&](const numint::array<double,1> &x, numint::vector_d &out) { int_hydr(out,x[0],En_out,charged,maxbeam,exp,lepton_id); };
+  auto mdfH = numint::make_mdfunction<numint::vector_d,1>(integrandH);
   vector<double> avgcrossH(2,0.); 
   unsigned count=0;
   if(!fluxintegrator) numint::cube_romb(mdfH,lowerH,upperH,1.E-30,1.E-03,avgcrossH,count,0); //1.E-20,1.E-03
@@ -303,32 +252,14 @@ int main(int argc, char *argv[])
 
 
   //initialize object -- Carbon
-  Ftor F;
-  F.pNucleus = &Nucleus;
-  F.lepton_id=lepton_id;
-  F.current=current;
-  F.En_out=En_out;
-  F.prec=prec;
-  F.integrator=integrator;
-  F.homedir=homedir;
-  F.maxEval=maxEval;
-  F.charged=charged;
-  F.screening=screening;
-  F.enable_romea = enable_romea;
-  F.min_final_nucl_mom=min_final_nucl_mom;
-  F.max_initial_nucl_mom=max_initial_nucl_mom;
-  F.pw=pw;
-  F.exp=exp;
 
-  numint::mdfunction<numint::vector_d,3> mdf;
-  mdf.func = &Ftor::exec;
-  mdf.param = &F;
   
   //we integrate over residual nucleus momentum, lepton costheta, incoming beam energy
   numint::array<double,3> lower = {{fmax(omega_low-100.,0.) ,E_low,mumin}};
   numint::array<double,3> upper = {{fmin(omega_hi+100.,maxbeam-leptonmass),E_high,mumax}};
   
-  F.f=adap_intPm;
+  auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &out) { adap_intPm(out,x[0],x[1],x[2],Nucleus,lepton_id,current,En_out, prec,integrator,homedir,maxEval,charged,screening,enable_romea, max_initial_nucl_mom,min_final_nucl_mom,pw, exp); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,3>(integrand);
   count=0;
   string stf=homedir+"/statefile/sdiff_q2p";
   ostringstream qstr;

@@ -2,6 +2,7 @@
 #include <Tools/Core/constants.hpp>
 #include <cassert>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 #include <cmath>
 #include <gsl/gsl_sf_dilog.h>
 
@@ -90,15 +91,14 @@ void DiDVCS::getCross_DiDVCS(vector<double> & results, const double scale, const
     double xi = (Q2in +s_gN*(Q2out/s2))/(2.*s_gN+Q2in -s_gN*(Q2out/s2));
 //    cout << "xi =" << xi << endl;
 
-    Ftor_DiDVCS_general F;
-    F.scale=scale;
-    F.pobj=this;
-    numint::mdfunction<numint::vector_z,1> mdf;
-    mdf.func = &Ftor_DiDVCS_general::exec;
-    mdf.param = &F;
+    double Q2out_over_Q2in=Q2out/Q2in; //[]
+    // spinin and spinout were never set in the old Ftor_DiDVCS_general (uninitialised there), integrandum_DiDVCS gets 0
+    auto integrand = [&](const numint::array<double,1> &x, numint::vector_z &out) {
+        integrandum_DiDVCS(out,x[0],xi,t_N,scale,Q2out_over_Q2in,0,0,*this);
+    };
+    auto mdf = numint::make_mdfunction<numint::vector_z,1>(integrand);
     numint::array<double,1> lower = {{0.}};
     numint::array<double,1> upper = {{1.}};  // symmetry in u exploited to simplify integrand!
-    F.f=integrandum_DiDVCS;
     results = vector<double>(4,0.);
 
     // for(int i=0;i<=24;i++){
@@ -121,9 +121,6 @@ void DiDVCS::getCross_DiDVCS(vector<double> & results, const double scale, const
     // }
     // exit(1);
  
-    F.xi=xi;
-    F.mandelstam_t=t_N;
-    F.Q2out_over_Q2in=Q2out/Q2in;
     
 
 

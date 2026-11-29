@@ -19,6 +19,7 @@ using namespace std;
 
 #include <Tools/WaveFunctions/Deuteron.hpp>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 using namespace nucqcd;
 
 
@@ -49,28 +50,7 @@ int main(int argc, char *argv[])
     
     
     
-    struct Ftor_b1 {
-
-      /*! integrandum function */
-      static void exec(const numint::array<double,2> &x, void *param, numint::vector_d &ret) {
-        Ftor_b1 &p = * (Ftor_b1 *) param;
-        p.f(ret,x[0],x[1], p.wfref,p.Q2,p.x,p.nu,p.qvec,p.gamma,p.eps,p.thetaq,p.strp);
-      }
-      Deuteron::Wavefunction *wfref;
-      double Q2;
-      double x;
-      double nu;
-      double qvec;
-      double gamma;
-      double eps;
-      double thetaq;
-      NucleonStructure strp;
-      
-      
-      
-      void (*f)(numint::vector_d & res, double knorm, double kcosth, Deuteron::Wavefunction *wfref,
-                double Q2, double x, double nu, double qvec, double gamma, double eps, double thetaq, NucleonStructure &strp);
-    };
+    
     
     double nu=Q2/(2.*nucqcd::mass_d*x);
     double qvec=sqrt(Q2+nu*nu);
@@ -91,26 +71,15 @@ int main(int argc, char *argv[])
 
       numint::array<double,2> lower = {{0.,-1.}};
       numint::array<double,2> upper = {{600.,1.}};
-      Ftor_b1 F;
-      F.wfref=wfref;
-      F.Q2=Q2;
-      F.x=x;
-      F.nu=nu;
-      F.qvec=qvec;
-      F.gamma=gamma;
-      F.eps=eps;
-      F.thetaq=thetaq;
-      F.strp=strp;
       
+      NucleonStructure strpF(strp); // the integrand works on its own copy
       double F1p=0.,F2p=0.,F1n=0.,F2n=0.;
         strp.getF_xQ(F1p,F2p,1,x*nucqcd::mass_d/nucqcd::mass_nucleon,Q2);  
         strp.getF_xQ(F1n,F2n,0,x*nucqcd::mass_d/nucqcd::mass_nucleon,Q2);  
 
-      numint::mdfunction<numint::vector_d,2> mdf;
-      mdf.func = &Ftor_b1::exec;
-      mdf.param = &F;
       numint::vector_d ret(12,0.);
-      F.f=k_int;
+      auto integrand = [&](const numint::array<double,2> &pt, numint::vector_d &out) { k_int(out,pt[0],pt[1], wfref,Q2,x,nu,qvec,gamma,eps,thetaq,strpF); };
+      auto mdf = numint::make_mdfunction<numint::vector_d,2>(integrand);
       int res=90;
       unsigned count=0;
   //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);

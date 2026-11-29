@@ -143,32 +143,6 @@ private:
   NucleonEMOperator *ffactorsdiff;  /*!< nucleon form factors, see NucleonEMOperator, nucleon is diff to "proton", needed in crossed diagrams */
   int ffparam; /*!< parametrization of formfactors, see NucleonEMOperator */
   
-  /*! struct that is used for integrators plane wave ones*/
-  struct Ftor_planewave {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,1> &x, void *param, numint::vector_d &ret) {
-      Ftor_planewave &p = * (Ftor_planewave *) param;
-      p.f(ret,x[0],*p.cross,p.Q2,p.x,p.current,p.tanhalfth2,p.thetapol);
-    }
-    DQEinclusive *cross;/*!< pointer to  instance that contains all */
-    double Q2; /*!< [MeV^2] momentum transfer */
-    double x; /*!< [] Bjorken x */
-    int current; /*!< CC1,CC2,CC3*/
-    double tanhalfth2; /*!< electron scattering tan squared of half angle */
-    double thetapol; /*!< angle between q and beam */
-    /*! integrandum 
-    * \param [out] res results (cross section and Azz)
-    * \param pperp [MeV] integration variable, transverse spectator momentum
-    * \param cross instance of  where we perform the integration on
-    * \param Q2 [MeV^2] momentum transfer 
-    * \param x [] Bjorken x
-    * \param current selects the current operator [1=CC1, 2=CC2, 3=CC3], see T. de Forest, Nucl. Phys. A 392, 232 (1983).  
-    * \param tanhalfth2 [] squared tan half angle of scattering electron
-    * \param thetapol [rad] angle between q and beam
-    */
-    void (*f)(numint::vector_d & res, double pperp, DQEinclusive& cross, double Q2, double x, int current, double tanhalfth2, double thetapol);
-  };
   
    /*! integrandum function
     * \param [out] results contractin of leptonic and hadronic tensor
@@ -183,37 +157,6 @@ private:
   static void planewave_int(numint::vector_d & results, double pperp, 
 			    DQEinclusive& cross, double Q2, double x, int current, double tanhalfth2, double thetapol);
   
-  /*! struct that is used for integrators fsi on- and off-shell ones*/
-  struct Ftor_FSI {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_d &ret) {
-      Ftor_FSI &p = * (Ftor_FSI *) param;
-      p.f(ret,x[0],x[1],x[2],*p.cross,p.Q2,p.x,p.current,p.tanhalfth2,p.nopt,p.thetapol);
-    }
-    DQEinclusive *cross;/*!< pointer to  instance that contains all */
-    double Q2; /*!< [MeV^2] momentum transfer */
-    double x; /*!< [] Bjorken x */
-    int current; /*!< CC1,CC2,CC3*/
-    double tanhalfth2; /*!< electron scattering tan squared of half angle */
-    bool nopt; /*!< don't take the p_t component into account when evaluating the prz poles */
-    double thetapol; /*!< angle between q and beam */
-    /*! integrandum 
-    * \param [out] res results
-    * \param pperp [MeV] integration variable, transverse spectator momentum
-    * \param qt [MeV] norm of transverse momentum transfer in FSI
-    * \param qphi [] radial angle of transverse momentum transfer in FSI
-    * \param cross instance of  where we perform the integration on
-    * \param Q2 [MeV^2] momentum transfer 
-    * \param x [] Bjorken x
-    * \param current selects the current operator [1=CC1, 2=CC2, 3=CC3], see T. de Forest, Nucl. Phys. A 392, 232 (1983).
-    * \param tanhalfth2 [] squared tan half angle of scattering electron
-    * \param nopt don't take the p_t component into account when evaluating the prz poles
-    * \param thetapol [rad] angle between q and beam
-    */
-    void (*f)(numint::vector_d & res, double pperp, double qt, double qphi, DQEinclusive& cross, 
-	      double Q2, double x, int current, double tanhalfth2, bool nopt, double thetapol);
-  };
   
    /*! integrandum function for on-shell and off-shell contribution to the FSI amplitude
     * \param [out] results results
@@ -396,40 +339,6 @@ private:
 	      double Q2, double x, double tanhalfth2, int current, bool crossed, int maxEval, int integrator);
   
   
-    /*! struct that is used for perp integrators for the off-shell ones where we do PV integrations first*/
-  struct Ftor_PVfirst_inner {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_d &ret) {
-      Ftor_PVfirst_inner &p = * (Ftor_PVfirst_inner *) param;
-      p.f(ret,p.pz1, p.pz2,x[0],x[1],x[2],*p.cross,p.Q2,p.x,p.current,p.tanhalfth2,p.crossed);
-    }
-    double pz1; /*!< [MeV] value of pz1 in the integration (first spectator) */
-    double pz2; /*!< [MeV] value of pz2 in the integration (second spectator) */
-    DQEinclusive *cross;/*!< pointer to  instance that contains all */
-    double Q2; /*!< [MeV^2] momentum transfer */
-    double x; /*!< [] Bjorken x */
-    int current; /*!< CC1,CC2,CC3*/
-    double tanhalfth2; /*!< electron scattering tan squared of half angle */
-    bool crossed; /*!< 0: direct diagram; 1: crossed diagram */
-    int maxEval; /*!<  max evaluations in the perp integral */
-    /*! integrandum 
-    * \param [out] res results
-    * \param pz1 [MeV] value of pz1 in the integration (first spectator)
-    * \param pz2 [MeV] value of pz1 in the integration (second spectator)
-    * \param pperp [MeV] integration variable, transverse spectator momentum
-    * \param qt [MeV] norm of transverse momentum transfer in FSI
-    * \param qphi [] radial angle of transverse momentum transfer in FSI
-    * \param cross instance of  where we perform the integration on
-    * \param Q2 [MeV^2] momentum transfer 
-    * \param x [] Bjorken x
-    * \param current selects the current operator [1=CC1, 2=CC2, 3=CC3], see T. de Forest, Nucl. Phys. A 392, 232 (1983).
-    * \param tanhalfth2 [] squared tan half angle of scattering electron
-    * \param crossed 0: direct diagram; 1: crossed diagram
-    */
-    void (*f)(numint::vector_d & res, double pz1, double pz2, double pperp, double qt, double qphi, DQEinclusive& cross, 
-	      double Q2, double x, int current, double tanhalfth2, bool crossed);
-  };
   
 /*! integrandum 
 * \param [out] res results

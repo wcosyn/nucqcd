@@ -5,6 +5,7 @@
  */
 
 #include <Knockout/DQEinclusive.hpp>
+#include <Integrator/numint/cube.hpp>
 #include <Tools/Core/Utilfunctions.hpp>
 #include <Tools/Core/AuxFunction.hpp>
 #include <gsl/gsl_poly.h>
@@ -28,20 +29,15 @@ void DQEinclusive::calc_CrossincFSI_PVoff(double &fsi1_off, double &fsi2_off, do
   minpcm=1.E03;
   numint::array<double,3> lower = {{0.,0.,0.}};
   numint::array<double,3> upper = {{0.7E03,0.7E03,2.*PI}};
-  DQEinclusive::Ftor_FSI F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  F.current = current;
-  F.tanhalfth2=electron.GetTan2HalfAngle(Q2,nu);
-  F.nopt=1;
-  numint::mdfunction<numint::vector_d,3> mdf;
-  mdf.func = &Ftor_FSI::exec;
-  mdf.param = &F;
+  double tanhalfth2=electron.GetTan2HalfAngle(Q2,nu);
+  double thetapol=0.; //not used by FSI_PV (was left uninitialised in the old Ftor_FSI)
+  auto integrand = [&](const numint::array<double,3> &xv, numint::vector_d &out) {
+    DQEinclusive::FSI_PV(out, xv[0], xv[1], xv[2], *this, Q2, x, current, tanhalfth2, true, thetapol);
+  };
+  auto mdf = numint::make_mdfunction<numint::vector_d,3>(integrand);
   numint::vector_d ret(4,0.);
   numint::vector_d error(4,0.);
   numint::vector_d prob(4,0.);
-  F.f=DQEinclusive::FSI_PV;
   int res=90;
   unsigned ccount=0;
   int count=0;
@@ -438,21 +434,10 @@ double DQEinclusive::FSI_PV_pz2(double pz1, double pz2, DQEinclusive& cross,
   
   numint::array<double,3> lower = {{0.,0.,0.}};
   numint::array<double,3> upper = {{0.7E03,0.7E03,2.*PI}};
-  DQEinclusive::Ftor_PVfirst_inner F;
-  F.pz1=pz1;
-  F.pz2=pz2;
-  F.cross= &cross;
-  F.Q2 = Q2;
-  F.x = x;
-  F.current = current;
-  F.tanhalfth2=tanhalfth2;
-  F.crossed=crossed;
-  F.maxEval=maxEval;
-  
-  numint::mdfunction<numint::vector_d,3> mdf;
-  mdf.func = &Ftor_PVfirst_inner::exec;
-  mdf.param = &F;
-  F.f=DQEinclusive::FSI_PVfirst_perp;
+  auto integrand = [&](const numint::array<double,3> &xv, numint::vector_d &out) {
+    DQEinclusive::FSI_PVfirst_perp(out, pz1, pz2, xv[0], xv[1], xv[2], cross, Q2, x, current, tanhalfth2, crossed);
+  };
+  auto mdf = numint::make_mdfunction<numint::vector_d,3>(integrand);
   int res=90;
   unsigned ccount=0;
   numint::vector_d ret = numint::vector_d(1,0.);

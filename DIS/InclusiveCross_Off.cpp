@@ -24,19 +24,14 @@ void InclusiveCross::calc_F2DincFSI_off(double &fsi1, double &fsi2, double Q2,do
   
   numint::array<double,4> lower = {{0.,massi,0.,0.}};
   numint::array<double,4> upper = {{1.E03,Wmax,1.E03,2.*PI}};
-  InclusiveCross::Ftor_FSI F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  numint::mdfunction<numint::vector_d,4> mdf;
-  mdf.func = &Ftor_FSI::exec;
-  mdf.param = &F;
+  size_t cur_it=0, cur_it2=0; //current resonance iterators, set in the loop below
+  auto integrand = [&](const numint::array<double,4> &xv, numint::vector_d &out) { InclusiveCross::FSI_int_off(out,xv[0],xv[1],xv[2],xv[3],*this,Q2,x,0.,cur_it,cur_it2); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,4>(integrand);
   numint::vector_d ret(2,0.);
-  F.f=InclusiveCross::FSI_int_off;
   for(size_t it=0; it<resonances.size(); it++){
-    F.it=it;
+    cur_it=it;
     /*for(size_t it2=0; it2<resonances.size(); it2++)*/{
-      F.it2=it;
+      cur_it2=it;
       int res=90;
       unsigned count=0;
   //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);
@@ -191,20 +186,14 @@ void InclusiveCross::calc_AzzincFSI_off(double &azz1, double &azz2, double &fsi1
   
   numint::array<double,4> lower = {{0.,massi,0.,0.}};
   numint::array<double,4> upper = {{1.E03,Wmax,1.E03,2.*PI}};
-  InclusiveCross::Ftor_FSI F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  F.thetapol=thetapol;
-  numint::mdfunction<numint::vector_d,4> mdf;
-  mdf.func = &Ftor_FSI::exec;
-  mdf.param = &F;
+  size_t cur_it=0, cur_it2=0; //current resonance iterators, set in the loop below
+  auto integrand = [&](const numint::array<double,4> &xv, numint::vector_d &out) { InclusiveCross::AzzFSI_int_off(out,xv[0],xv[1],xv[2],xv[3],*this,Q2,x,thetapol,cur_it,cur_it2); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,4>(integrand);
   numint::vector_d ret(4,0.);
-  F.f=InclusiveCross::AzzFSI_int_off;
   for(size_t it=0; it<resonances.size(); it++){
-    F.it=it;
+    cur_it=it;
     /*for(size_t it2=0; it2<resonances.size(); it2++)*/{
-      F.it2=it;
+      cur_it2=it;
       int res=90;
       unsigned count=0;
   //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);

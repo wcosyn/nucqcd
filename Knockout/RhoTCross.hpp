@@ -150,31 +150,6 @@ private:
    */
   double getfrontfactor(double nu, double qvec, double Erho, double prho, double pzrho, double pxrho,
 				 double s, double Q2, double mN, double t, bool torz, double C0, double Cz, double Cx);
-  /*! struct that is used for integrators (clean ones)*/
-  struct Ftor_rho {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_d &ret) {
-      Ftor_rho &p = * (Ftor_rho *) param;
-      p.f(ret,x[0],x[1],x[2],*p.cross,p.Q2,p.nu,p.qvec,p.t,p.Erho,p.prho);
-    }
-    RhoTCross *cross;/*!< pointer to the grid where the integration is performed */
-    double Q2;/*!< [GeV^2] Qsquared */
-    double nu; /*!<[GeV] virtual photon energy */
-    double qvec; /*!< [GeV] virtual photon momentum */
-    double t; /*!< [GeV^2] momentum transfer sq */
-    double Erho; /*!< [GeV] rho energy */
-    double prho; /*!< [GeV] rho momentum */
-    /*! integrandum 
-    * \param res results
-    * \param pm first integration variable
-    * \param costheta second integration variable
-    * \param phi third integration variable
-    * \param cross the RhoTCross instance
-    */
-    void (*f)(numint::vector_d & res, double pm, double costheta, double phi, RhoTCross & cross, double Q2, double nu, double qvec,
-      double t, double Erho, double prho);
-  };
   /*! integrandum function (clean ones)*/
   static void klaas_rho_t(numint::vector_d & res, double pm, double costheta, double phi, RhoTCross & cross, double Q2, double nu, double qvec,
       double t, double dummy, double dummy2);

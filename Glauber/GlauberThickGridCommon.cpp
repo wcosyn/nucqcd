@@ -238,20 +238,6 @@ void GlauberThickGridCommon::writeoutFsiCtGrid(ofstream &outfile) {
 }
 
 
-namespace {
-/*! integrator functor of the tilted frame */
-struct TiltedFtor {
-  static void exec(const numint::array<double,3> &x, void *param, numint::vector_d &ret) {
-    TiltedFtor &p = *static_cast<TiltedFtor *>(param);
-    p.f(ret, x[0], x[1], x[2], *p.grid, p.proton, p.frame);
-  }
-  GlauberThickGridCommon *grid;
-  int proton;
-  GlauberThickGridCommon::TiltedFrame frame;
-  GlauberThickGridCommon::TiltedIntegrand f;
-};
-}  // namespace
-
 std::complex<double> GlauberThickGridCommon::tiltedPhase(int proton, const std::vector<double> &ret, int index, double src) {
   const std::complex<double> front = getParticles()[0].getScatterfront(proton);
   if (index % 2) return (ret.back() - front * ret[index]) * src;
@@ -293,29 +279,26 @@ void GlauberThickGridCommon::integrateTilted(int proton, TiltedIntegrand f, int 
   FastParticle &part = getParticles()[0];
   ret.assign(nresults, 0.);
   // the frame
-  TiltedFtor F;
-  F.grid = this;
-  F.proton = proton;
-  F.f = f;
-  part.getTiltedFrame(F.frame.u, F.frame.w);
+  TiltedFrame frame;
+  part.getTiltedFrame(frame.u, frame.w);
+  auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &out) { f(out, x[0], x[1], x[2], *this, proton, frame); };
   // the particle scatters on the nucleons it still has to pass (z > hitz), or has passed (an incoming one)
   numint::array < double, 3 > lower = { {1.E-06, part.getIncoming() ? -range : part.getHitz(), 0.} };
   numint::array < double, 3 > upper = { {range, part.getIncoming() ? part.getHitz() : range, 2. * PI} };
   unsigned count = 0;
-  numint::mdfunction < numint::vector_d, 3 > mdf;
-  mdf.func = &TiltedFtor::exec;
-  mdf.param = &F;
   if (lower[1] < upper[1])
-    numint::cube({integrator, 1.E-12, prec, 2000, maxeval}, mdf, lower, upper, ret, count, 0);
+    numint::cube({integrator, 1.E-12, prec, 2000, maxeval}, integrand, lower, upper, ret, count, 0);
   evalCount = count;
   // the SRC normalization: the same integration over all z of dens * src
-  F.f = srcNormIntegrand;
+  auto srcIntegrand = [&](const numint::array<double,3> &x, numint::vector_d &out) {
+    srcNormIntegrand(out, x[0], x[1], x[2], *this, proton, frame);
+  };
   lower[1] = -range;
   upper[1] = range;
   std::vector<double> srcnorm(1, 0.);
   // N is a narrow peak at the hit point (the correlation function): at the precision of the other integrals the
   // integrator stops too early (errors of 3e-3 at prec 1e-3), at prec/100 the error is ~1e-4. The cost is small.
-  numint::cube({integrator, 1.E-12, 0.01 * prec, 2000, maxeval}, mdf, lower, upper, srcnorm, count, 0);
+  numint::cube({integrator, 1.E-12, 0.01 * prec, 2000, maxeval}, srcIntegrand, lower, upper, srcnorm, count, 0);
   evalCount += count;
   ret.push_back(srcnorm[0]);
 }

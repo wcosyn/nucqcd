@@ -3,6 +3,7 @@
 #include <Tools/Core/constants.hpp>
 #include <cassert>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 #include <cmath>
 
 #include <GPD_Partons/Deut_Conv_GPD_T.hpp>
@@ -161,33 +162,24 @@ void TwoVector_Nucl::getCross_twovector(std::vector<double> & results, const dou
     double mandelstam_t= -4.*nucqcd::mass_p_GeV*nucqcd::mass_p_GeV*xi*xi/(1-xi*xi);//tmin [GeV^2]
 
 
-    Ftor_2vector_general F;
-    F.xi=xi;
-    F.mandelstam_t=mandelstam_t;
-    F.scale=scale;
-    F.Qsq=Q2;
-    F.psq=psq;
-    F.rhopol = rhopol;
-    F.gammapol = gammapol;
-    F.pobj=this;
-    
-    numint::mdfunction<numint::vector_z,2> mdf;
-    mdf.func = &Ftor_2vector_general::exec;
-    mdf.param = &F;
+    int cur_spinin=0, cur_spinout=0; //set in the loops below
+    auto integrand = [&](const numint::array<double,2> &x, numint::vector_z &out) {
+        integrandum_rho_general(out,x[0],x[1],xi,mandelstam_t,scale,psq,Q2,cur_spinout,cur_spinin,rhopol,gammapol,*this);
+    };
+    auto mdf = numint::make_mdfunction<numint::vector_z,2>(integrand);
 
     numint::array<double,2> lower = {{0.,0.}};
     numint::array<double,2> upper = {{0.5,1.}};  // symmetry in u exploited to simplify integrand!
 
     //gamma_T calculation
-    F.f=integrandum_rho_general;
     unsigned count=0;
     results = vector<double>(12,0.);
     // integration over u and z
     // cout << endl << alpha_s << " " << psq << " " << Q2 << endl;
     for(int spinin=-1;spinin<=1;spinin+=2){        
         for(int spinout=-1;spinout<=1;spinout+=2){        
-            F.spinout=spinout;
-            F.spinin=spinin;
+            cur_spinout=spinout;
+            cur_spinin=spinin;
 
             std::vector<complex<double> > integral(12,0.); //integrandum result array
             numint::cube_adaptive(mdf,lower,upper,1.E-08,1.E-03,1E02,maxintsteps,integral,count,0);
@@ -248,33 +240,24 @@ void TwoVector_Nucl::getCross_twovector_ds2(std::vector<double> & results, const
 
 
 
-    Ftor_2vector_general F;
-    F.xi=xi;
-    F.mandelstam_t=tN;
-    F.scale=scale;
-    F.Qsq=Q2;
-    F.psq=psq;
-    F.rhopol = rhopol;
-    F.gammapol = gammapol;
-    F.pobj=this;
-    
-    numint::mdfunction<numint::vector_z,2> mdf;
-    mdf.func = &Ftor_2vector_general::exec;
-    mdf.param = &F;
+    int cur_spinin=0, cur_spinout=0; //set in the loops below
+    auto integrand = [&](const numint::array<double,2> &x, numint::vector_z &out) {
+        integrandum_rho_general(out,x[0],x[1],xi,tN,scale,psq,Q2,cur_spinout,cur_spinin,rhopol,gammapol,*this);
+    };
+    auto mdf = numint::make_mdfunction<numint::vector_z,2>(integrand);
 
     numint::array<double,2> lower = {{0.,0.}};
     numint::array<double,2> upper = {{0.5,1.}};  // symmetry in u exploited to simplify integrand!
 
     //gamma_T calculation
-    F.f=integrandum_rho_general;
     unsigned count=0;
     results = vector<double>(12,0.);
     // integration over u and z
     // cout << endl << alpha_s << " " << psq << " " << Q2 << endl;
     for(int spinin=-1;spinin<=1;spinin+=2){        
         for(int spinout=-1;spinout<=1;spinout+=2){        
-            F.spinout=spinout;
-            F.spinin=spinin;
+            cur_spinout=spinout;
+            cur_spinin=spinin;
 
             std::vector<complex<double> > integral(12,0.); //integrandum result array
             numint::cube_adaptive(mdf,lower,upper,1.E-08,1.E-03,1E02,maxintsteps,integral,count,0);

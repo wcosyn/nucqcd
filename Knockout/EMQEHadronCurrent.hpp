@@ -153,39 +153,39 @@ private:
   
   int shell; /*!< what shell has the ejected nucleon */
   int mm; /*!< \f$ m_j \f$ quantum number of ejected nucleon */
-//     /*! function that gets integrated over r, integral over r of matrix element
+//     /* function that gets integrated over r, integral over r of matrix element
 //    * \param r [fm] radial coordinate
 //    * \param results result: contains the glauberphases (fsi and fsi+ct) for a gridpoint
 //    * \param ap variable parameter list
 //    */
 //   void intJR(const double r, std::complex<double> *results, va_list ap);
-//   /*! function that gets integrated over cos(theta), integral of matrix element
+//   /* function that gets integrated over cos(theta), integral of matrix element
 //    * \param costheta [] cos of theta coordinate
 //    * \param results result: contains the glauberphases (fsi and fsi+ct) for a gridpoint
 //    * \param ap variable parameter list
 //    */
 //   void intJCosTheta(const double costheta, std::complex<double> *results, va_list ap);
-//   /*! function that gets integrated over phi, integral of matrix element
+//   /* function that gets integrated over phi, integral of matrix element
 //    * \param phi [rad] phi coordinate
 //    * \param results result: contains the glauberphases (fsi and fsi+ct) for a gridpoint
 //    * \param ap variable parameter list
 //    */
 //   void intJPhi(const double phi, std::complex<double> *results, va_list ap);
-//     /*! function that gets integrated over r, computes 12 different amplitudes:
+//     /* function that gets integrated over r, computes 12 different amplitudes:
 //      * 3 photon polarizations, 2 final nucleon helicities, including and excluding CT
 //    * \param r [fm] radial coordinate
 //    * \param results result: contains the glauberphases (fsi and fsi+ct) for a gridpoint
 //    * \param ap variable parameter list
 //    */
 //   void intJR12(const double r, std::complex<double> *results, va_list ap);
-//   /*! function that gets integrated over cos(theta), computes 12 different amplitudes:
+//   /* function that gets integrated over cos(theta), computes 12 different amplitudes:
 //      * 3 photon polarizations, 2 final nucleon helicities, including and excluding CT
 //    * \param costheta [] cos of theta coordinate
 //    * \param results result: contains the glauberphases (fsi and fsi+ct) for a gridpoint
 //    * \param ap variable parameter list
 //    */
 //   void intJCosTheta12(const double costheta, std::complex<double> *results, va_list ap);
-//   /*! function that gets integrated over phi,computes 12 different amplitudes:
+//   /* function that gets integrated over phi,computes 12 different amplitudes:
 //      * 3 photon polarizations, 2 final nucleon helicities, including and excluding CT
 //    * \param phi [rad] phi coordinate
 //    * \param results result: contains the glauberphases (fsi and fsi+ct) for a gridpoint
@@ -193,109 +193,6 @@ private:
 //    */
 //   void intJPhi12(const double phi, std::complex<double> *results, va_list ap);
   
-  /*! struct that is used for integrators (clean ones)*/
-  struct Ftor_one {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_z &ret) {
-      Ftor_one &p = * (Ftor_one *) param;
-      p.f(ret,x[0],x[1],x[2],*p.model,p.SRC,p.pw);
-    }
-    EMQEHadronCurrent *model;/*!< pointer to model instance that contains all */
-    int SRC;/*!< SRC or not */
-    int pw; /*!< plane-wave? */
-    /*! integrandum 
-    * \param res results
-    * \param x first integration variable
-    * \param y second integration variable
-    * \param z third integration variable
-    * \param model EMQEHadronCurrent instance
-    * \param SRC SRC in FSI?
-    * \param pw plane-wave?
-    */
-    void (*f)(numint::vector_z & res, double x, double y, double z, EMQEHadronCurrent & model, int SRC, int pw);
-  };
-  /*! struct that is used for integrators (radial ones)*/
-  struct Ftor_r {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,1> &x, void *param, numint::vector_z &ret) {
-      Ftor_r &p = * (Ftor_r *) param;
-      p.f(ret,x[0],*p.model,p.thick,p.total);
-    }
-    EMQEHadronCurrent *model;/*!< pointer to model instance that contains all */
-    int thick;/*!< SRC or not */
-    int total; /*!< plane-wave? */
-    /*! integrandum 
-    * \param res results
-    * \param r first integration variable
-    * \param model EMQEHadronCurrent instance
-    * \param thick thick in FSI?
-    * \param total number of FSI situations?
-    */
-    void (*f)(numint::vector_z & res, double r, EMQEHadronCurrent & model, int thick, int total);
-  };
-  /*! struct that is used for integrators (angular ones)*/
-  struct Ftor_angles {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,2> &x, void *param, numint::vector_z &ret) {
-      Ftor_angles &p = * (Ftor_angles *) param;
-      p.f(ret,x[0],x[1],*p.model,p.thick,p.total,p.r);
-    }
-    EMQEHadronCurrent *model;/*!< pointer to model instance that contains all */
-    int thick;/*!< SRC or not */
-    int total; /*!< plane-wave? */
-    double r; /*!<radial coordinate*/
-    /*! integrandum 
-    * \param res results
-    * \param r first integration variable
-    * \param model EMQEHadronCurrent instance
-    * \param thick thick in FSI?
-    * \param total number of FSI situations?
-    */
-    void (*f)(numint::vector_z & res, double costheta, double phi, EMQEHadronCurrent & model, int thick, int total, double r);
-  };
-  /*! struct that is used for integrators (medium modif ones)*/
-  struct Ftor_medium {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_z &ret) {
-      Ftor_medium &p = * (Ftor_medium *) param;
-      p.f(ret,x[0],x[1],x[2],*p.model,p.thick,p.total,p.spinup, p.spindown, p.medium, p.q, p.pi,p.pf, 
-	  p.polmin, p.polplus, p.pol0, p.current);
-    }
-    EMQEHadronCurrent *model;/*!< pointer to model instance that contains all */
-    int thick;/*!< thickness or not */
-    int total; /*!< number of different FSI? */
-    Matrix<1,4> spinup; /*!< bar spinor of the outgoing nucleon, spin up */
-    Matrix<1,4> spindown; /*!< bar spinor of the outgoing nucleon, spin down */
-    int medium; /*!< which medium modif */
-    FourVector<double> q; /*!< [MeV] four-momentum of the virtual boson */
-    FourVector<double> pi; /*!< [MeV] four-momentum of the initial nucleon */
-    FourVector<double> pf; /*!< [MeV] four-momentum of the outgoing nucleon */
-    FourVector<std::complex<double> > polmin; /*!< polarization four-vector of the virtual boson, transverse, helicity -1 with respect to q */
-    FourVector<std::complex<double> > polplus; /*!< polarization four-vector of the virtual boson, transverse, helicity +1 with respect to q */
-    FourVector<std::complex<double> > pol0; /*!< polarization four-vector (1,0,0,0) of the virtual boson: picks the time component J^0 */
-    int current; /*!<which current operator */
-    
-    /*! integrandum 
-    * \param res results
-    * \param x first integration variable
-    * \param y second integration variable
-    * \param z third integration variable
-    * \param model EMQEHadronCurrent instance
-    * \param SRC SRC in FSI?
-    * \param pw plane-wave?
-    */
-    void (*f)(numint::vector_z & res, double x, double y, double z, EMQEHadronCurrent & model, int thick, int total,
-	      Matrix<1,4> &spinup, Matrix<1,4> &spindown, const int medium,
-	      const FourVector<double> &q, const FourVector<double> &pi, const FourVector<double> &pf,
-				   const FourVector<std::complex<double> > &polmin, const FourVector<std::complex<double> > &polplus, 
-				   const FourVector<std::complex<double> > &pol0,
-				   int current);
-    
-  };
   /*! integrandum function (clean ones)*/
   static void klaas_one_amp(numint::vector_z & results, double r, double costheta, double phi, EMQEHadronCurrent & model, int SRC, int pw);
   /*! integrandum function (clean ones)*/

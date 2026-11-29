@@ -15,6 +15,7 @@ using namespace std;
 #include <Tools/Core/Utilfunctions.hpp>
 #include <vector>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 using namespace nucqcd;
 
 
@@ -69,50 +70,18 @@ int main(int argc, char *argv[])
 //   cout << max << endl;
 
   //integration structure.
-  struct Ftor {
-
-    static void exec(const numint::array<double,1> &x, void *param, numint::vector_d &ret) {
-      Ftor &p = * (Ftor *) param;
-      p.f(ret,x[0],p.pObs,p.pNucleus,p.elec,p.Q2,p.omega,p.current,p.thick,p.lc_mod, p.nkt_mod, p.cthmax);
-    }
-    EMQECross *pObs;
-    MeanFieldNucleusThick *pNucleus;
-    ElectronKinematics *elec;
-    double Q2;
-    double omega;
-    int current;
-    int thick;
-    double lc_mod;
-    double nkt_mod;
-    double *cthmax;
-    void (*f)(numint::vector_d &, double pm,EMQECross* pObs, MeanFieldNucleusThick *pNucleus, ElectronKinematics *elec,
-	  double Q2, double omega, int current, int thick, double lc_mod, double nkt_mod, double *cthmax);
-
-  };
+  
 
   //initialize integration object + parameters needed to calculate integrals
-  Ftor F;
-  F.pObs = &obs;
-  F.pNucleus = &Nucleus;
-  F.elec=elec;
-  F.Q2=Q2;
-  F.omega=omega;
-  F.current=current;
-  F.thick=thick;
-  F.cthmax=cthmax;
-  F.lc_mod = lc_mod;
-  F.nkt_mod = nkt_mod;
 
-  numint::mdfunction<numint::vector_d,1> mdf;
-  mdf.func = &Ftor::exec;
-  mdf.param = &F;
 
   unsigned neval = 0;
   numint::array<double,1> lower = {{-1.}};
   numint::array<double,1> upper = {{max}};
   
   
-  F.f=adap_intPm;
+  auto integrand = [&](const numint::array<double,1> &x, numint::vector_d &out) { adap_intPm(out,x[0],(&obs),(&Nucleus),elec,Q2,omega,current,thick,lc_mod, nkt_mod, cthmax); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,1>(integrand);
   unsigned count=0;
    numint::cube_adaptive(mdf,lower,upper,1.E-20,1.E-02,1.E02,1.E04,totalcross,count,0);
   

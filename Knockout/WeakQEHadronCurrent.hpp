@@ -171,70 +171,7 @@ private:
   int mm; /*!< \f$ m_j \f$ quantum number of ejected nucleon */
 
   
-  /*! struct that is used for integrators (clean ones)*/
-  struct Ftor_one {
 
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_z &ret) {
-      Ftor_one &p = * (Ftor_one *) param;
-      p.f(ret,x[0],x[1],x[2],*p.model,p.SRC,p.pw);
-    }
-    WeakQEHadronCurrent *model;/*!< pointer to model instance that contains all */
-    int SRC;/*!< SRC or not */
-    int pw; /*!< plane-wave? */
-    /*! integrandum 
-    * \param res results
-    * \param x first integration variable
-    * \param y second integration variable
-    * \param z third integration variable
-    * \param model WeakQEHadronCurrent instance
-    * \param SRC SRC in FSI?
-    * \param pw plane-wave?
-    */
-    void (*f)(numint::vector_z & res, double x, double y, double z, WeakQEHadronCurrent & model, int SRC, int pw);
-  };
-
-  /*! struct that is used for integrators (medium modif ones)*/
-  struct Ftor_medium {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_z &ret) {
-      Ftor_medium &p = * (Ftor_medium *) param;
-      p.f(ret,x[0],x[1],x[2],*p.model,p.thick,p.total,p.spinup, p.spindown, p.medium, p.q, p.pi,p.pf, 
-	  p.polmin, p.polplus, p.pol0, p.polz, p.current);
-    }
-    WeakQEHadronCurrent *model;/*!< pointer to model instance that contains all */
-    int thick;/*!< thickness or not */
-    int total; /*!< number of different FSI? */
-    Matrix<1,4> spinup; /*!< bar spinor of the outgoing nucleon, spin up */
-    Matrix<1,4> spindown; /*!< bar spinor of the outgoing nucleon, spin down */
-    int medium; /*!< which medium modif */
-    FourVector<double> q; /*!< [MeV] four-momentum of the virtual boson */
-    FourVector<double> pi; /*!< [MeV] four-momentum of the initial nucleon */
-    FourVector<double> pf; /*!< [MeV] four-momentum of the outgoing nucleon */
-    FourVector<std::complex<double> > polmin; /*!< polarization four-vector of the virtual boson, transverse, helicity -1 with respect to q */
-    FourVector<std::complex<double> > polplus; /*!< polarization four-vector of the virtual boson, transverse, helicity +1 with respect to q */
-    FourVector<std::complex<double> > pol0; /*!< polarization four-vector (1,0,0,0) of the virtual boson: picks the time component J^0 */
-    FourVector<std::complex<double> > polz; /*!< unit vector along q: picks the spatial component J^z along q */
-    int current; /*!<which current operator */
-    
-    /*! integrandum 
-    * \param res results
-    * \param x first integration variable
-    * \param y second integration variable
-    * \param z third integration variable
-    * \param model WeakQEHadronCurrent instance
-    * \param SRC SRC in FSI?
-    * \param pw plane-wave?
-    */
-    void (*f)(numint::vector_z & res, double x, double y, double z, WeakQEHadronCurrent & model, int thick, int total,
-	      Matrix<1,4> &spinup, Matrix<1,4> &spindown, const int medium,
-	      const FourVector<double> &q, const FourVector<double> &pi, const FourVector<double> &pf,
-				   const FourVector<std::complex<double> > &polmin, const FourVector<std::complex<double> > &polplus, 
-				   const FourVector<std::complex<double> > &pol0, const FourVector<std::complex<double> > &polz,
-				   int current);
-    
-  };
   /*! integrandum function (clean ones)*/
   static void klaas_one_amp(numint::vector_z & results, double r, double costheta, double phi, WeakQEHadronCurrent & model, int SRC, int pw);
   /*! integrandum function (clean ones)*/

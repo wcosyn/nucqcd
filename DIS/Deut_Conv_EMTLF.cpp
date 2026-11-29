@@ -2,6 +2,7 @@
 #include <Tools/Core/constants.hpp>
 #include <cassert>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -218,16 +219,13 @@ vector< complex<double> > Deut_Conv_EMTLF::EMT_conv(const double t){
     //double D = -2*1.270*1.270/(1.270*1.270-t)*1.430*1.430/(1.430*1.430-t)*.800*.800/(.800*.800-t); //used in original PRD
     double D = -1.275*pow(1.-t/(0.963*0.963),-2.) -1.30*pow(1.-t/(0.81*0.81),-2.);  //He/Zahed parametrization
 
-    Deut_Conv_EMTLF::Ftor_conv F;
-    F.t=t*1.E06; //[MeV^2]
-    F.emt=this;
-    F.GFF_A=A; 
-    F.GFF_J=J;
-    F.GFF_D=D;
-
-    numint::mdfunction<numint::vector_z,3> mdf;
-    mdf.func = &Ftor_conv::exec;
-    mdf.param = &F;
+    double t_MeV=t*1.E06; //[MeV^2]
+    int pold_in=0, pold_out=0; //set in the loop below
+    double deltax=0.; //[MeV], set in the loop below
+    auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &res) {
+        Deut_Conv_EMTLF::int_k3(res,x[0],x[1],x[2],*this,t_MeV,pold_in,pold_out,deltax,A,J,D);
+    };
+    auto mdf = numint::make_mdfunction<numint::vector_z,3>(integrand);
     numint::vector_z out(3,0.);
     
     numint::array<double,3> lower = {{0.,0.,-PI}};
@@ -240,10 +238,9 @@ vector< complex<double> > Deut_Conv_EMTLF::EMT_conv(const double t){
     vector< complex<double> > ret(9,0.);
     //we only need 5 Helicity amplitudes
     for(int i=0;i<9;i++){
-        F.f=Deut_Conv_EMTLF::int_k3;
-        F.pold_in=i/3-1;
-        F.pold_out=i%3-1;
-        F.deltax=Delta_perp*1.E03; //[MeV]
+        pold_in=i/3-1;
+        pold_out=i%3-1;
+        deltax=Delta_perp*1.E03; //[MeV]
 
         int minEval=1E02;
         int maxEvalcuba=1E05;
@@ -251,7 +248,7 @@ vector< complex<double> > Deut_Conv_EMTLF::EMT_conv(const double t){
         int maxEval=1E07;
         numint::cube_adaptive(mdf,lower,upper,abserr,relerr,5E02,maxEval,out,count,0);
         ret[i]=out[0];
-        cout << F.pold_in << " " << F.pold_out << " " << out[0] << " " << out[1] << " " << out[2]*1.E-06 << " " << count << endl;
+        cout << pold_in << " " << pold_out << " " << out[0] << " " << out[1] << " " << out[2]*1.E-06 << " " << count << endl;
      }
 
     vector< complex<double> > result(5,0.);
@@ -272,16 +269,12 @@ vector< double > Deut_Conv_EMTLF::EMT_conv_real(const double t){
     //double D = -2*1.270*1.270/(1.270*1.270-t)*1.430*1.430/(1.430*1.430-t)*.800*.800/(.800*.800-t); //used in original PRD
     double D = -1.275*pow(1.-t/(0.963*0.963),-2.) -1.30*pow(1.-t/(0.81*0.81),-2.);  //He/Zahed parametrization
 
-    Deut_Conv_EMTLF::Ftor_conv_real F;
-    F.t=t*1.E06; //[MeV^2]
-    F.emt=this;
-    F.GFF_A=A; 
-    F.GFF_J=J;
-    F.GFF_D=D;
-
-    numint::mdfunction<numint::vector_d,3> mdf;
-    mdf.func = &Ftor_conv_real::exec;
-    mdf.param = &F;
+    double t_MeV=t*1.E06; //[MeV^2]
+    double deltax=0.; //[MeV], set below
+    auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &res) {
+        Deut_Conv_EMTLF::int_k3_real(res,x[0],x[1],x[2],*this,t_MeV,deltax,A,J,D);
+    };
+    auto mdf = numint::make_mdfunction<numint::vector_d,3>(integrand);
     numint::vector_d out(15,0.);
     
     numint::array<double,3> lower = {{0.,0.,-PI}};
@@ -293,8 +286,7 @@ vector< double > Deut_Conv_EMTLF::EMT_conv_real(const double t){
     unsigned count;
     // vector< double > ret(15,0.);
     //we only need 5 Helicity amplitudes
-    F.f=Deut_Conv_EMTLF::int_k3_real;
-    F.deltax=Delta_perp*1.E03; //[MeV]
+    deltax=Delta_perp*1.E03; //[MeV]
 
     int minEval=1E02;
     int maxEvalcuba=1E05;

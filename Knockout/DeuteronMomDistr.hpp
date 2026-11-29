@@ -208,43 +208,7 @@ private:
    */
   std::complex<double> scatter(double t);
   
-  /*! struct that is used for integrators fsi mom distribution*/
-  struct Ftor_FSI {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,2> &x, void *param, numint::vector_z &ret) {
-      Ftor_FSI &p = * (Ftor_FSI *) param;
-      p.f(ret,x[0],x[1],*p.momdistr, *p.kin,p.M,p.spinr,p.Er,p.phi);
-    }
-    DeuteronMomDistr *momdistr;/*!< pointer to DeuteronMomDistr instance that contains all */
-    Kinematics2to2 *kin; /*!< kinematics object */
-    int M; /*!< spin projection of the deuteron */
-    int spinr; /*!< spin proj of spectator */
-    double Er; /*!< [MeV] on-shell energy of spectator */
-    double phi; /*!< angle between hadron and electron plane */
-    /*! integrandum 
-    */
-    void (*f)(numint::vector_z & res, double qt, double qphi, DeuteronMomDistr &momdistr,
-	      Kinematics2to2 &kin, int M, int spinr, double Er, double phi);
-  };
   
-  /*! struct that is used for integrators fsi LC mom distribution*/
-  struct Ftor_FSILC {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,2> &x, void *param, numint::vector_z &ret) {
-      Ftor_FSILC &p = * (Ftor_FSILC *) param;
-      p.f(ret,x[0],x[1],*p.momdistr, *p.kin,p.M,p.spinr);
-    }
-    DeuteronMomDistr *momdistr;/*!< pointer to DeuteronMomDistr instance that contains all */
-    LightConeKin2to2 *kin; /*!< kinematics object */
-    int M; /*!< spin projection of the deuteron */
-    int spinr; /*!< spin proj of spectator */
-    /*! integrandum 
-    */
-    void (*f)(numint::vector_z & res, double qt, double qphi, DeuteronMomDistr &momdistr,
-	      LightConeKin2to2  &kin, int M, int spinr);
-  };
   
   
   

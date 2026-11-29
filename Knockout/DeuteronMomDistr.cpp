@@ -1,4 +1,5 @@
 #include <Knockout/DeuteronMomDistr.hpp>
+#include <Integrator/numint/cube.hpp>
 
 #define MASS_N (nucqcd::mass_p+nucqcd::mass_n)*0.5
 
@@ -276,18 +277,11 @@ double DeuteronMomDistr::getMomDistrfsi(Kinematics2to2 &kin, double phi){
 
       numint::array<double,2> lower = {{0.,0.}};
       numint::array<double,2> upper = {{1.E03,2.*PI}};
-      DeuteronMomDistr::Ftor_FSI F;
-      F.momdistr=this;
-      F.kin=&kin;
-      F.M = M;
-      F.spinr=spinr;
-      F.Er = Er;
-      F.phi=phi;
-      numint::mdfunction<numint::vector_z,2> mdf;
-      mdf.func = &Ftor_FSI::exec;
-      mdf.param = &F;
+      auto integrand = [&](const numint::array<double,2> &x, numint::vector_z &out) {
+        DeuteronMomDistr::FSI_int(out, x[0], x[1], *this, kin, M, spinr, Er, phi);
+      };
+      auto mdf = numint::make_mdfunction<numint::vector_z,2>(integrand);
       numint::vector_z ret(1,0.);
-      F.f=DeuteronMomDistr::FSI_int;
       int res=90;
       unsigned count=0;
     //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);
@@ -325,18 +319,11 @@ double DeuteronMomDistr::getMomDistr_y_fsi(Kinematics2to2 &kin, double phi){
 
       numint::array<double,2> lower = {{0.,0.}};
       numint::array<double,2> upper = {{1.E03,2.*PI}};
-      DeuteronMomDistr::Ftor_FSI F;
-      F.momdistr=this;
-      F.kin=&kin;
-      F.M = M;
-      F.spinr=spinr;
-      F.Er = Er;
-      F.phi=phi;
-      numint::mdfunction<numint::vector_z,2> mdf;
-      mdf.func = &Ftor_FSI::exec;
-      mdf.param = &F;
+      auto integrand = [&](const numint::array<double,2> &x, numint::vector_z &out) {
+        DeuteronMomDistr::FSI_y_int(out, x[0], x[1], *this, kin, M, spinr, Er, phi);
+      };
+      auto mdf = numint::make_mdfunction<numint::vector_z,2>(integrand);
       numint::vector_z ret(2,0.);
-      F.f=DeuteronMomDistr::FSI_y_int;
       int res=90;
       unsigned count=0;
     //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);
@@ -367,16 +354,11 @@ double DeuteronMomDistr::getMomDistrfsiLC(LightConeKin2to2 &kin){
 
       numint::array<double,2> lower = {{0.,0.}};
       numint::array<double,2> upper = {{1.E03,2.*PI}};
-      DeuteronMomDistr::Ftor_FSILC F;
-      F.momdistr=this;
-      F.kin=&kin;
-      F.M = M;
-      F.spinr=spinr;
-      numint::mdfunction<numint::vector_z,2> mdf;
-      mdf.func = &Ftor_FSILC::exec;
-      mdf.param = &F;
+      auto integrand = [&](const numint::array<double,2> &x, numint::vector_z &out) {
+        DeuteronMomDistr::FSILC_int(out, x[0], x[1], *this, kin, M, spinr);
+      };
+      auto mdf = numint::make_mdfunction<numint::vector_z,2>(integrand);
       numint::vector_z ret(1,0.);
-      F.f=DeuteronMomDistr::FSILC_int;
       int res=90;
       unsigned count=0;
     //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);
@@ -410,18 +392,11 @@ double DeuteronMomDistr::getAzzDistrfsi(Kinematics2to2 &kin, double phi){
 
       numint::array<double,2> lower = {{0.,0.}};
       numint::array<double,2> upper = {{1.E03,2.*PI}};
-      DeuteronMomDistr::Ftor_FSI F;
-      F.momdistr=this;
-      F.kin=&kin;
-      F.M = M;
-      F.spinr=spinr;
-      F.Er = Er;
-      F.phi=phi;
-      numint::mdfunction<numint::vector_z,2> mdf;
-      mdf.func = &Ftor_FSI::exec;
-      mdf.param = &F;
+      auto integrand = [&](const numint::array<double,2> &x, numint::vector_z &out) {
+        DeuteronMomDistr::FSI_int(out, x[0], x[1], *this, kin, M, spinr, Er, phi);
+      };
+      auto mdf = numint::make_mdfunction<numint::vector_z,2>(integrand);
       numint::vector_z ret(1,0.);
-      F.f=DeuteronMomDistr::FSI_int;
       int res=90;
       unsigned count=0;
     //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);

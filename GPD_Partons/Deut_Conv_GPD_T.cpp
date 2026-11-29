@@ -4,6 +4,7 @@
 #include <Tools/Core/constants.hpp>
 #include <cassert>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 #include <Tools/Core/AuxFunction.hpp>
 
 namespace nucqcd {
@@ -417,15 +418,13 @@ vector< complex<double> > Deut_Conv_GPD_T::gpd_conv(const double xi, const doubl
     double Delta_perp=sqrt((t0-t)*(1-xi*xi)); //symmetric frame where \bar{P}^perp=0  //GeV
 
     chiralodd_grid.getTransGPDSet(0.,0.,t*1.E06,scale); //just fill the grid here
-    Deut_Conv_GPD_T::Ftor_conv F;
-    F.x=x;
-    F.t=t*1.E06; //[MeV^2]
-    F.scale=scale;
-    F.gpd=this;
-    F.model=model;
-    numint::mdfunction<numint::vector_z,3> mdf;
-    mdf.func = &Ftor_conv::exec;
-    mdf.param = &F;
+    double t_MeV=t*1.E06; //[MeV^2]
+    int pold_in=0, pold_out=0; //set in the loop below
+    double deltax=0.; //[MeV], set in the loop below
+    auto integrand = [&](const numint::array<double,3> &xv, numint::vector_z &res) {
+        Deut_Conv_GPD_T::int_k3(res,xv[0],xv[1],xv[2],*this,x,xi,t_MeV,scale,pold_in,pold_out,model,false,deltax);
+    };
+    auto mdf = numint::make_mdfunction<numint::vector_z,3>(integrand);
     numint::vector_z out(1,0.);
 
     double low=0.,lowminus=0.,lowprime=0.,lowprimeminus=0.;
@@ -455,12 +454,9 @@ vector< complex<double> > Deut_Conv_GPD_T::gpd_conv(const double xi, const doubl
     unsigned count;
     vector< complex<double> > ret(9,0.);
     for(int i=0;i<9;i++){
-        F.f=Deut_Conv_GPD_T::int_k3;
-        F.pold_in=i/3-1;
-        F.pold_out=i%3-1;
-        F.xi=xi;
-        F.right=0;
-        F.deltax=Delta_perp*1.E03; //[MeV]
+        pold_in=i/3-1;
+        pold_out=i%3-1;
+        deltax=Delta_perp*1.E03; //[MeV]
 
         string stf="statefile";
         int nregions,fail,countt;

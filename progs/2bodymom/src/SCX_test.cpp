@@ -1,4 +1,5 @@
 #include "2bodymom.hpp"
+#include <Integrator/numint/cube.hpp>
 #include <Tools/Core/RunLog.hpp>
 #include "GlauberGridThick_SCX.hpp"
 #include "GlauberGridThick_SEL.hpp"
@@ -15,21 +16,6 @@ void createGrids();
 void testIntegral(); // test integration routine thing for phase space unbiased stuff
 void testClass();
 void testClassScaling();
-
-/** a struct for single charge exchange nucleon nucleon rescattering **/
-struct F_SCXm {
-	static void exec(const numint::array<double,3> &x, void* param, complex<double> &ret){
-		F_SCXm &p = * (F_SCXm *) param;
-		p.f(ret,x,p.u_pm,p.u_ps,p.nuc,p.shellindex1,p.m1,p.shellindex2,p.m2,p.grid);
-	}
-	MeanFieldNucleusThick* nuc;
-	Spinor *u_pm,*u_ps;
-	int shellindex1,m1,shellindex2,m2;
-	GlauberGridThick_SCX* grid;
-
-	void (*f)(complex<double>&, const numint::array<double,3>&,Spinor*,Spinor*,MeanFieldNucleusThick*,int,int,int,int,GlauberGridThick_SCX* grid);
-};
-
 
 void integrandum(complex<double>& res, const numint::array<double,3>& x, Spinor* u_pm, Spinor* u_ps, MeanFieldNucleusThick* nuc, int shellindex1, int m1, int shellindex2,int m2,GlauberGridThick_SCX* grid)
 {
@@ -68,26 +54,20 @@ void mdist2bodymom_SCX(MeanFieldNucleusThick& nuc,Event& e,double& res,double& e
 	// prepare integration
 	numint::array<double,3> lowerb = {{0.,-1.,0.}}; // r, cos(theta), phi
 	numint::array<double,3> upperb = {{nuc.getRange(),1,2.*PI}}; // r, cos(theta), phi
-	numint::mdfunction<complex<double>,3> mdf;
-
-	// make struct and set struct parameters
-	F_SCXm f;
-	f.nuc = &nuc;
-	f.f = integrandum;
-	mdf.func = &F_SCXm::exec;
-	mdf.param = &f;
-	f.shellindex1 = e.shellindex1;
-	f.shellindex2 = e.shellindex2;
-	f.grid = &grid;
+	// integrand: the loops below set the spinors and the magnetic quantum numbers
+	Spinor *u_pm = nullptr, *u_ps = nullptr;
+	int shellindex1 = e.shellindex1, shellindex2 = e.shellindex2, fm1 = 0, fm2 = 0;
+	auto integrand = [&](const numint::array<double,3> &x, complex<double> &out) { integrandum(out,x,u_pm,u_ps,&nuc,shellindex1,fm1,shellindex2,fm2,&grid); };
+	auto mdf = numint::make_mdfunction<complex<double>,3>(integrand);
 	Spinor::Polarization::State pol[2] = {Spinor::Polarization::kDown,Spinor::Polarization::kUp}; // make a list to use my beloved basic forloops
 	for (int s1=0; s1<2; s1++) // sum m_s1
 	{
 		Spinor u_k1 = Spinor(f_k1,e.mass1,Spinor::Polarization(0.,0.,pol[s1]),Spinor::kUnity);
-		f.u_pm = &u_k1;
+		u_pm = &u_k1;
 		for (int s2=0; s2<2; s2++) // sum m_s2
 		{
 			Spinor u_p2 = Spinor(f_p2,e.mass2,Spinor::Polarization(0.,0.,pol[s2]),Spinor::kUnity);
-			f.u_ps = &u_p2;
+			u_ps = &u_p2;
 			for (int m1 = -nuc.getJ_array()[e.shellindex1]; m1 <= nuc.getJ_array()[e.shellindex1]; m1+=2) // sum m1
 			{
 				// if shellindices are equal, m2 > m1 else we will have double counting!!!
@@ -96,8 +76,8 @@ void mdist2bodymom_SCX(MeanFieldNucleusThick& nuc,Event& e,double& res,double& e
 					if ((e.shellindex1==e.shellindex2) && (m1==m2)) m2+=2; // pauli!!!
 					if (m2 > nuc.getJ_array()[e.shellindex2]) break; // we tried to change m2 because pauli but m2 is now too large
 					//cout << "shellind 1 : " << setw(2) << e.shellindex1 << " shellind2 " << setw(2) <<e.shellindex2 <<" m1 : " << setw(2) << m1 << " , m2 : " << setw(2) << m2 << " pol1 : " << setw(2) << pol[s1] << " pol2: " << setw(2) << pol[s2] << endl;
-					f.m1 = m1;
-					f.m2 = m2;
+					fm1 = m1;
+					fm2 = m2;
 					int minEval =   10000;
 					int maxEval =  500000;
 					/*

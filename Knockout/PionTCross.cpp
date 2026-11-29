@@ -43,15 +43,10 @@ void PionTCross::getCross(double *results, const double Ebeam, const double Eout
     numint::array<double,4> lower = {{Eout-200,0.,-1.,0.}};
     numint::array<double,4> upper = {{Eout+200,pmax,1.,2.*PI}};
 
-    PionTCross::Ftor_pion F;
-    F.cross = this;
-    F.Ebeam=Ebeam;
-    F.theta_e=theta_e;
-    numint::mdfunction<numint::vector_d,4> mdf;
-    mdf.func = &Ftor_pion::exec;
-    mdf.param = &F;
-    F.f=PionTCross::dist_momdistr_integral;
-    res = numint::cube({integrator, abserror, 1.E-03, 1000, maxEval}, mdf, lower, upper, ret, count, 0);
+    auto integrand = [&](const numint::array<double,4> &x, numint::vector_d &out) {
+      PionTCross::dist_momdistr_integral(out, x[0], x[1], x[2], x[3], *this, Ebeam, theta_e);
+    };
+    res = numint::cube({integrator, abserror, 1.E-03, 1000, maxEval}, integrand, lower, upper, ret, count, 0);
     for(int i=0;i<nrofcross;++i) results[i]=ret[i];
   for(int i=0;i<nrofcross;i++) results[i]*= 1.;
 }

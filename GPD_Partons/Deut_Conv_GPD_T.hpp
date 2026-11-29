@@ -133,33 +133,6 @@ static std::complex<double> getGPD_odd_nucl(const int sigma_in, const int sigma_
 
 private: 
 /**
- * @brief structure needed to carry out the convolution integration, contains parameters and integrandum function
- * 
- */
-struct Ftor_conv {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_z &ret) {
-      Ftor_conv &p = * (Ftor_conv *) param;
-      p.f(ret,x[0],x[1],x[2], *p.gpd,p.x,p.xi,p.t,p.scale, p.pold_in, p.pold_out,p.model,p.right,p.deltax);
-    }
-    Deut_Conv_GPD_T *gpd;
-    double x;
-    double xi;
-    double t; //< [MeV^2]
-    double scale; ///< [GeV]
-    int pold_in;
-    int pold_out;
-    int model;
-    bool right;
-    double deltax;//< [MeV]
-    
-    void (*f)(numint::vector_z & res, double alpha_1, double kperp, double kphi, Deut_Conv_GPD_T &gpd,
-              double x, double xi, double t, double scale, int pold_in, int pold_out, int model, bool right, double deltax);
-      };
-
-
-/**
  * @brief integrandum for the convolution integral, integration variables are alpha and k_perp of the initial nucleon
  * 
  * @param[out] res integral result 

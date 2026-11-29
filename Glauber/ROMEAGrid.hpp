@@ -117,24 +117,6 @@ private:
   virtual void writeoutFsiGrid(std::ofstream &outfile); /*!< write out both the fsi grid */
   
   
-  /*! struct that is used for integrators */
-  struct Ftor_one {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,1> &z, void *param, numint::vector_z &ret) {
-      Ftor_one &p = * (Ftor_one *) param;
-      p.f(ret,z[0],*p.grid, p.it);
-    }
-    ROMEAGrid *grid;/*!< pointer to the grid where the integration is performed */
-    size_t it;/*!< iterator for particles array */
-    /*! integrandum 
-    * \param res results
-    * \param z first integration variable
-    * \param grid the grid instance
-    * \param it index of knocket out particle
-    */
-    void (*f)(numint::vector_z & res, double z, ROMEAGrid & grid, size_t it);
-  };
   /*! integrandum function (clean ones)*/
   static void klaas_one_bound(numint::vector_z &, double z, ROMEAGrid & grid, size_t it);
 

@@ -91,15 +91,9 @@ void GlauberGridThick::calcGlauberphasesBoth(const int i, const int j, const int
       numint::array < double, 3 > lower = { {1.E-06, getParticles()[0].getHitz(), 0.} };
       numint::array < double, 3 > upper = { {getPnucleusthick()->getRange(), getPnucleusthick()->getRange(), 2. * PI} };
       
-      GlauberGridThick::Ftor_bound F;
-      F.grid = this;
-      F.proton = proton;
-      numint::mdfunction < numint::vector_d, 3 > mdf;
-      mdf.func = &Ftor_bound::exec;
-      mdf.param = &F;
+      auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &out) { klaas_int_bound(out, x[0], x[1], x[2], *this, proton); };
       vector < double >ret(4, 0.);
-      F.f = klaas_int_bound;
-      res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, mdf, lower, upper, ret, count, 0);
+      res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, integrand, lower, upper, ret, count, 0);
       fsi_grid[0][proton][i][j][k] = 1. - getParticles()[0].getScatterfront(proton) * ret[0];
       fsi_grid[1][proton][i][j][k] = 1. - getParticles()[0].getScatterfront(proton) * ret[1] * src;
       fsi_ct_grid[0][proton][i][j][k] = 1. - getParticles()[0].getScatterfront(proton) * ret[2];
@@ -117,15 +111,9 @@ void GlauberGridThick::calcGlauberphasesBoth(const int i, const int j, const int
       numint::array < double, 3 > lower = { {0., -1., 0.} };
       numint::array < double, 3 > upper = { {getPnucleusthick()->getRange(), 1., 2. * PI} };
       
-      GlauberGridThick::Ftor_all F;
-      F.grid = this;
-      F.proton = proton;
-      numint::mdfunction < numint::vector_z, 3 > mdf;
-      mdf.func = &Ftor_all::exec;
-      mdf.param = &F;
+      auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) { klaas_int_all(out, x[0], x[1], x[2], *this, proton); };
       vector < complex < double > >ret(4, 0.);
-      F.f = klaas_int_all;
-      res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, mdf, lower, upper, ret, count, 0);
+      res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, integrand, lower, upper, ret, count, 0);
       fsi_grid[0][proton][i][j][k] = ret[0];
       fsi_grid[1][proton][i][j][k] = ret[1] * src;
       fsi_ct_grid[0][proton][i][j][k] = ret[2];
@@ -151,15 +139,9 @@ void GlauberGridThick::calcGlauberphasesCt(const int i, const int j, const int k
       numint::array < double, 3 > lower = { {1.E-06, getParticles()[0].getHitz(), 0.} };
       numint::array < double, 3 > upper = { {getPnucleusthick()->getRange(), getPnucleusthick()->getRange(), 2. * PI} };
       
-      GlauberGridThick::Ftor_bound F;
-      F.grid = this;
-      F.proton = proton;
-      numint::mdfunction < numint::vector_d, 3 > mdf;
-      mdf.func = &Ftor_bound::exec;
-      mdf.param = &F;
+      auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &out) { GlauberGridThick::klaas_int_bound_ct(out, x[0], x[1], x[2], *this, proton); };
       vector < double >ret(2, 0.);
-      F.f = GlauberGridThick::klaas_int_bound_ct;
-      res = numint::cube({integrator, 1.E-12, prec, 2000, 5000000}, mdf, lower, upper, ret, count, 0);
+      res = numint::cube({integrator, 1.E-12, prec, 2000, 5000000}, integrand, lower, upper, ret, count, 0);
       fsi_ct_grid[0][proton][i][j][k] = 1. - getParticles()[0].getScatterfront(proton) * ret[0];
       fsi_ct_grid[1][proton][i][j][k] = 1. - getParticles()[0].getScatterfront(proton) * ret[1] * src;
     }
@@ -173,15 +155,9 @@ void GlauberGridThick::calcGlauberphasesCt(const int i, const int j, const int k
       numint::array < double, 3 > lower = { {0., -1., 0.} };
       numint::array < double, 3 > upper = { {getPnucleusthick()->getRange(), 1., 2. * PI} };
       
-      GlauberGridThick::Ftor_all F;
-      F.grid = this;
-      F.proton = proton;
-      numint::mdfunction < numint::vector_z, 3 > mdf;
-      mdf.func = &Ftor_all::exec;
-      mdf.param = &F;
+      auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) { GlauberGridThick::klaas_int_all_ct(out, x[0], x[1], x[2], *this, proton); };
       vector < complex < double > >ret(2, 0.);
-      F.f = GlauberGridThick::klaas_int_all_ct;
-      res = numint::cube({integrator, 1.E-12, prec, 2000, 5000000}, mdf, lower, upper, ret, count, 0);
+      res = numint::cube({integrator, 1.E-12, prec, 2000, 5000000}, integrand, lower, upper, ret, count, 0);
       fsi_ct_grid[0][proton][i][j][k] = ret[0];
       fsi_ct_grid[1][proton][i][j][k] = ret[1] * src;
     }
@@ -206,15 +182,9 @@ void GlauberGridThick::calcGlauberphasesBoth(std::vector < std::complex < double
       numint::array < double, 3 > lower = { {1.E-06, getParticles()[0].getHitz(), 0.} };
       numint::array < double, 3 > upper = { {getPnucleusthick()->getRange(), getPnucleusthick()->getRange(), 2. * PI} };
       
-      GlauberGridThick::Ftor_bound F;
-      F.grid = this;
-      F.proton = proton;
-      numint::mdfunction < numint::vector_d, 3 > mdf;
-      mdf.func = &Ftor_bound::exec;
-      mdf.param = &F;
+      auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &out) { klaas_int_bound(out, x[0], x[1], x[2], *this, proton); };
       vector < double >ret(4, 0.);
-      F.f = klaas_int_bound;
-      res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, mdf, lower, upper, ret, count, 0);
+      res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, integrand, lower, upper, ret, count, 0);
       (proton ? protonphases[0] : neutronphases[0]) = 1. - getParticles()[0].getScatterfront(proton) * ret[0];
       (proton ? protonphases[1] : neutronphases[1]) = 1. - getParticles()[0].getScatterfront(proton) * ret[1] * src;
       (proton ? protonphases[2] : neutronphases[2]) = 1. - getParticles()[0].getScatterfront(proton) * ret[2];
@@ -230,15 +200,9 @@ void GlauberGridThick::calcGlauberphasesBoth(std::vector < std::complex < double
       numint::array < double, 3 > lower = { {0., -1., 0.} };
       numint::array < double, 3 > upper = { {getPnucleusthick()->getRange(), 1., 2. * PI} };
       
-      GlauberGridThick::Ftor_all F;
-      F.grid = this;
-      F.proton = proton;
-      numint::mdfunction < numint::vector_z, 3 > mdf;
-      mdf.func = &Ftor_all::exec;
-      mdf.param = &F;
+      auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) { klaas_int_all(out, x[0], x[1], x[2], *this, proton); };
       vector < complex < double > >ret(4, 0.);
-      F.f = klaas_int_all;
-      res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, mdf, lower, upper, ret, count, 0);
+      res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, integrand, lower, upper, ret, count, 0);
       (proton ? protonphases[0] : neutronphases[0]) = ret[0];
       (proton ? protonphases[1] : neutronphases[1]) = ret[1] * src;
       (proton ? protonphases[2] : neutronphases[2]) = ret[2];
@@ -265,15 +229,9 @@ void GlauberGridThick::calcGlauberphasesCt(std::vector < std::complex < double >
       numint::array < double, 3 > lower = { {1.E-06, getParticles()[0].getHitz(), 0.} };
       numint::array < double, 3 > upper = { {getPnucleusthick()->getRange(), getPnucleusthick()->getRange(), 2. * PI} };
       
-      GlauberGridThick::Ftor_bound F;
-      F.grid = this;
-      F.proton = proton;
-      numint::mdfunction < numint::vector_d, 3 > mdf;
-      mdf.func = &Ftor_bound::exec;
-      mdf.param = &F;
+      auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &out) { GlauberGridThick::klaas_int_bound_ct(out, x[0], x[1], x[2], *this, proton); };
       vector < double >ret(2, 0.);
-      F.f = GlauberGridThick::klaas_int_bound_ct;
-      res = numint::cube({integrator, 1.E-12, prec, 2000, 5000000}, mdf, lower, upper, ret, count, 0);
+      res = numint::cube({integrator, 1.E-12, prec, 2000, 5000000}, integrand, lower, upper, ret, count, 0);
       (proton ? protonphases[0] : neutronphases[0]) = 1. - getParticles()[0].getScatterfront(proton) * ret[0];
       (proton ? protonphases[1] : neutronphases[1]) = 1. - getParticles()[0].getScatterfront(proton) * ret[1] * src;
     }
@@ -287,15 +245,9 @@ void GlauberGridThick::calcGlauberphasesCt(std::vector < std::complex < double >
       numint::array < double, 3 > lower = { {0., -1., 0.} };
       numint::array < double, 3 > upper = { {getPnucleusthick()->getRange(), 1., 2. * PI} };
       
-      GlauberGridThick::Ftor_all F;
-      F.grid = this;
-      F.proton = proton;
-      numint::mdfunction < numint::vector_z, 3 > mdf;
-      mdf.func = &Ftor_all::exec;
-      mdf.param = &F;
+      auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) { GlauberGridThick::klaas_int_all_ct(out, x[0], x[1], x[2], *this, proton); };
       vector < complex < double > >ret(2, 0.);
-      F.f = GlauberGridThick::klaas_int_all_ct;
-      res = numint::cube({integrator, 1.E-12, prec, 2000, 5000000}, mdf, lower, upper, ret, count, 0);
+      res = numint::cube({integrator, 1.E-12, prec, 2000, 5000000}, integrand, lower, upper, ret, count, 0);
       (proton ? protonphases[0] : neutronphases[0]) = ret[0];
       (proton ? protonphases[1] : neutronphases[1]) = ret[1] * src;
     }

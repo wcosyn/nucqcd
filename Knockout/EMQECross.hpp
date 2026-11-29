@@ -251,117 +251,16 @@ private:
   double sigmascreening; /*!< [%] screening of sigma */
   EMQEHadronCurrent *reacmodel; /*!< class object that computes the amplitudes */
 
-  /*! struct that is used for integration of phi_d */
-  struct Ftor_phid {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_z &ret) {
-      Ftor_phid &p = * (Ftor_phid *) param;
-      p.f(ret,x[0],x[1],x[2],*p.cross,p.total,p.grid,p.pm,p.spinor,p.shell,p.m);
-    }
-    EMQECross *cross;/*!< pointer to cross instance that contains all */
-    int total;/*!< number of results (5 with thicknes,3 without)*/
-    AbstractFsiGrid *grid; /*!< Glauber grid */
-    nucqcd::Vector3 pm; /*!< [MeV] missing momentum */
-    Matrix<1,4> spinor; /*!< bar spinor of the outgoing nucleon */
-    int shell; /*!< shell index */
-    int m; /*!< \f$ 2m_j \f$ of the initial nucleon */
-    /*! integrandum 
-    * \param res results
-    * \param r first integration variable
-    * \param costheta second integration variable
-    * \param phi third integration variable
-    * \param model EMQECross instance
-    * \param grid glauber grid
-    * \param pm missing momentum vector
-    * \param spinor outgoing nucleon spinor
-    * \param shell shell index
-    * \param m \f$ m_j \f$ times TWO!!! of the initial nucleon
-    */
-    void (*f)(numint::vector_z & res, double r, double costheta, double phi, EMQECross & cross, int total,
-	      AbstractFsiGrid *grid, nucqcd::Vector3 &pm, Matrix<1,4> &spinor, int shell, int m);
-  };
-  /*! integrand of the distorted Fourier transform phi_d, for the cubature integrators (parameters as Ftor_phid::f) */
+  /*! integrand of the distorted Fourier transform phi_d, for the cubature integrators */
   static void klaas_phid(numint::vector_z & res, double r, double costheta, double phi, EMQECross & cross, int total,
 	      AbstractFsiGrid *grid, nucqcd::Vector3 &pm, Matrix<1,4> &spinor, int shell, int m);
   
   
-  /*! struct that is used for integration of phi_d */
-  struct Ftor_densr {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,2> &x, void *param, numint::vector_d &ret) {
-      Ftor_densr &p = * (Ftor_densr *) param;
-      p.f(ret,x[0],x[1],*p.cross,p.total,p.grid,p.pm,p.spinordown,p.spinorup,p.phid,p.r,p.shell);
-    }
-    EMQECross *cross;/*!< pointer to cross instance that contains all */
-    int total;/*!< number of results (5 with thicknes,3 without)*/
-    AbstractFsiGrid *grid; /*!< Glauber grid */
-    nucqcd::Vector3 pm; /*!< [MeV] missing momentum */
-    Matrix<1,4> spinordown; /*!< bar spinor of the outgoing nucleon, spin down */
-    Matrix<1,4> spinorup; /*!< bar spinor of the outgoing nucleon, spin up */
-    std::complex<double>  **phid; /*!< distorted Fourier transform */
-    int shell; /*!< shell index */
-    double r; /*!< [fm] r coordinate */
-    /*! integrandum 
-    * \param res results
-    * \param r first integration variable
-    * \param costheta second integration variable
-    * \param phi third integration variable
-    * \param model EMQECross instance
-    * \param grid glauber grid
-    * \param pm missing momentum vector
-    * \param spinorup outgoing nucleon spinor
-    * \param spinordown outgoing nucleon spinor
-    * \param phid distorted fourier transform
-    * \param r [fm] r coordinate
-    * \param shell shellindex
-    */
-    void (*f)(numint::vector_d & res, double costheta, double phi, EMQECross & cross, int total,
-	      AbstractFsiGrid *grid, nucqcd::Vector3 &pm, Matrix<1,4> &spinordown, Matrix<1,4> &spinorup,
-	      std::complex<double>  **phid, double r, int shell);
-  };
-  /*! integrand over cos(theta) and phi of the density, for the cubature integrators (parameters as Ftor_densr::f) */
+  /*! integrand over cos(theta) and phi of the density, for the cubature integrators */
   static void klaas_densr(numint::vector_d & res, double costheta, double phi, EMQECross & cross, int total,
 	      AbstractFsiGrid *grid, nucqcd::Vector3 &pm, Matrix<1,4> &spinordown, Matrix<1,4> &spinorup,
 	      std::complex<double>  **phid, double r, int shell);
- /*! struct that is used for integration of phi_d */
-  struct Ftor_densr_ctheta {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,1> &x, void *param, numint::vector_d &ret) {
-      Ftor_densr_ctheta &p = * (Ftor_densr_ctheta *) param;
-      p.f(ret,x[0],*p.cross,p.total,p.grid,p.pm,p.spinordown,p.spinorup,p.phid,p.r,p.ctheta, p.shell);
-    }
-    EMQECross *cross;/*!< pointer to cross instance that contains all */
-    int total;/*!< number of results (5 with thicknes,3 without)*/
-    AbstractFsiGrid *grid; /*!< Glauber grid */
-    nucqcd::Vector3 pm; /*!< [MeV] missing momentum */
-    Matrix<1,4> spinordown; /*!< bar spinor of the outgoing nucleon, spin down */
-    Matrix<1,4> spinorup; /*!< bar spinor of the outgoing nucleon, spin up */
-    std::complex<double>  **phid; /*!< distorted Fourier transform */
-    int shell; /*!< shell index */
-    double r; /*!< [fm] r coordinate */
-    double ctheta; /*!< cos(theta) coordinate */
-    /*! integrandum 
-    * \param res results
-    * \param r first integration variable
-    * \param costheta second integration variable
-    * \param phi third integration variable
-    * \param model EMQECross instance
-    * \param grid glauber grid
-    * \param pm missing momentum vector
-    * \param spinorup outgoing nucleon spinor
-    * \param spinordown outgoing nucleon spinor
-    * \param phid distorted fourier transform
-    * \param r [fm] r coordinate
-    * \param shell shellindex
-    */
-    void (*f)(numint::vector_d & res, double phi, EMQECross & cross, int total,
-	      AbstractFsiGrid *grid, nucqcd::Vector3 &pm, Matrix<1,4> &spinordown, Matrix<1,4> &spinorup,
-	      std::complex<double>  **phid, double r, double costheta, int shell);
-  };
-  /*! integrand over phi of the density, for the cubature integrators (parameters as Ftor_densr_ctheta::f) */
+  /*! integrand over phi of the density, for the cubature integrators */
   static void klaas_densr_ctheta(numint::vector_d & res, double phi, EMQECross & cross, int total,
 	      AbstractFsiGrid *grid, nucqcd::Vector3 &pm, Matrix<1,4> &spinordown, Matrix<1,4> &spinorup,
 	      std::complex<double>  **phid, double r, double costheta, int shell);
