@@ -8,6 +8,7 @@
 #include <Integrator/numint/numint.hpp>
 
 #include <cmath>
+#include <filesystem>
 
 using Catch::Matchers::WithinAbs;
 using Catch::Matchers::WithinRel;
@@ -208,4 +209,100 @@ TEST_CASE("numint::cube with a capturing lambda, complex and vector results", "[
   }, lower, upper, v, neval, 0);
   REQUIRE(v.size() == 2);
   CHECK_THAT(v[1], WithinRel(scale * gauss4_exact, 1e-5));
+}
+
+TEST_CASE("numint::cube: Cuba methods with a state file give the same as without", "[cuba]") {
+  numint::mdfunction<double, 4> f;
+  f.func = &gauss4;
+  auto o = cuba_options(numint::IntegrationMethod::Cuhre);
+  double plain = 0., withfile = 0.;
+  unsigned n1 = 0, n2 = 0;
+  numint::cube(o, f, lower, upper, plain, n1);
+  o.cuba.statefile = (std::filesystem::temp_directory_path() / "nucqcd_unit_cuba_state").string();
+  numint::cube(o, f, lower, upper, withfile, n2);
+  CHECK(plain == withfile);
+  CHECK(n1 == n2);
+  std::filesystem::remove(o.cuba.statefile);
+}
+
+// ---- the flux integrator of the sdiff programs: numint::cube with flux_integrator_options gives the direct calls of the old code ----
+#include <progs/neutrinoQE/flux_integrator.hpp>
+
+namespace {
+void gauss3_v(const numint::array<double, 3> &x, void *, numint::vector_d &ret) {
+  const double g = std::exp(-(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]));
+  ret = numint::vector_d{g, 2. * g};
+}
+}  // namespace
+
+TEST_CASE("sdiff flux integrator: numint::cube equals the direct calls of the old code", "[cuba]") {
+  numint::mdfunction<numint::vector_d, 3> f;
+  f.func = &gauss3_v;
+  const numint::array<double, 3> lo = {{-1., -1., -1.}}, hi = {{1., 1., 1.}};
+  const std::string tmp = (std::filesystem::temp_directory_path() / "nucqcd_unit_flux").string();
+  const int flux = GENERATE(0, 1, 2, 3, 4);
+  // old direct calls (parameters of sdiff_Q2 until 2026-11); the state files are separate for the two calls
+  numint::vector_d direct(2, 0.), err(2, 0.), prob(2, 0.);
+  unsigned count = 0;
+  int nregions = 0, countt = 0, fail = 0;
+  const int nvec = 1, flags = 2, seed = 235, minEval = 100, maxEvalcuba = 20000;
+  const double epsrel = 1.E-01, epsabs = 1.E-25;
+  const std::string stf_old = tmp + "_old", stf_new = tmp + "_new";
+  if (flux == 0) numint::vegas(f, lo, hi, nvec, epsrel, epsabs, flags, seed, minEval, maxEvalcuba, 1000, 500, 1000, 0, (stf_old + "vegas").c_str(), countt, fail, direct, err, prob);
+  if (flux == 1) numint::cuhre(f, lo, hi, nvec, epsrel, epsabs, flags, minEval, maxEvalcuba, 11, (stf_old + "cuhre").c_str(), nregions, countt, fail, direct, err, prob);
+  if (flux == 2) numint::cube_romb(f, lo, hi, 1.E-25, 1.E-01, direct, count, 0);
+  if (flux == 3) numint::cube_adaptive(f, lo, hi, 1.E-25, 1.E-03, 2E02, 2E04, direct, count, 0);
+  if (flux == 4) numint::divonne(f, lo, hi, nvec, epsrel, epsabs, flags, seed, minEval, maxEvalcuba, 7, 7, 0, 5, 0, 10, 0.25, 0, 3, NULL, 0, 0, (stf_old + "divonne").c_str(), nregions, countt, fail, direct, err, prob);
+  numint::vector_d viacube(2, 0.);
+  unsigned neval = 0;
+  numint::cube(flux_integrator_options(flux, stf_new), f, lo, hi, viacube, neval, 0);
+  CHECK(viacube[0] == direct[0]);
+  CHECK(viacube[1] == direct[1]);
+  const bool cuba = flux == 0 || flux == 1 || flux == 4;
+  CHECK(neval == static_cast<unsigned>(cuba ? countt : count));
+  for (const char *m : {"vegas", "cuhre", "divonne"}) {
+    std::filesystem::remove(stf_old + m);
+    std::filesystem::remove(stf_new + m);
+  }
+  CHECK_THROWS_AS(flux_integrator_options(5, "x"), std::invalid_argument);
+}
+
+// SCX_test and 2bodymom: complex results through cube_cuba, with the error estimate of the report, as the direct calls of the old code
+TEST_CASE("numint::cube_cuba equals the direct Suave and Cuhre calls of 2bodymom (complex result, error estimate)", "[cuba]") {
+  numint::mdfunction<numint::dcomplex, 4> f;
+  f.func = &gauss4_z;
+  using C = numint::dcomplex;
+  {  // Suave as in SCX_test.cpp
+    C direct, err, prob;
+    int nregions = 0, neval = 0, fail = 0;
+    numint::suave(f, lower, upper, 1, 1e-4, 1e-8, 0x00, 113337, 1000, 100000, 5000, 2, 0.2, NULL, nregions, neval, fail, direct, err, prob);
+    numint::IntegrationOptions o{numint::IntegrationMethod::Suave, 1e-8, 1e-4, 1000, 100000};
+    o.cuba.seed = 113337;
+    o.cuba.nnew = 5000;
+    o.cuba.nmin = 2;
+    o.cuba.flatness = 0.2;
+    C viacube;
+    numint::CubaReport<C> report;
+    unsigned n = 0;
+    numint::cube_cuba(o, f, lower, upper, viacube, n, &report);
+    CHECK(viacube == direct);
+    CHECK(report.error == err);
+    CHECK(report.prob == prob);
+    CHECK(report.nregions == nregions);
+    CHECK(n == static_cast<unsigned>(neval));
+  }
+  {  // Cuhre as in 2bodymom.cpp
+    C direct, err, prob;
+    int nregions = 0, neval = 0, fail = 0;
+    numint::cuhre(f, lower, upper, 1, 1e-4, 1e-8, 0x00, 1000, 100000, 9, NULL, nregions, neval, fail, direct, err, prob);
+    numint::IntegrationOptions o{numint::IntegrationMethod::Cuhre, 1e-8, 1e-4, 1000, 100000};
+    o.cuba.key = 9;  // 2bodymom: 11 in 3D, here the 4D integrand needs 9
+    C viacube;
+    numint::CubaReport<C> report;
+    unsigned n = 0;
+    numint::cube_cuba(o, f, lower, upper, viacube, n, &report);
+    CHECK(viacube == direct);
+    CHECK(report.error == err);
+    CHECK(n == static_cast<unsigned>(neval));
+  }
 }

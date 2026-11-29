@@ -40,7 +40,7 @@ struct CubaReport {
 };
 
 /*! The Cuba methods of numint::cube: one call of numint::cuhre, vegas, suave or divonne with the parameters of
- * IntegrationOptions::cuba, \p nvec = 1 and no state file. The error estimate and the probability that Cuba returns are
+ * IntegrationOptions::cuba (including the state file) and \p nvec = 1. The error estimate and the probability that Cuba returns are
  * passed on in \p report, if given. Cuba forks `CUBACORES` workers per call, see IntegrationMethod.
  * \param options method (one of the Cuba methods), precisions, min_eval, max_eval (> 0) and the Cuba parameters
  * \param f the functor to integrate
@@ -58,27 +58,28 @@ int cube_cuba(const IntegrationOptions &options, const mdfunction<T,N> &f, const
   if (options.max_eval <= 0)
     throw std::invalid_argument("numint::cube: the Cuba methods need max_eval > 0");
   const CubaOptions &c = options.cuba;
+  const char *statefile = c.statefile.empty() ? nullptr : c.statefile.c_str();
   T err, prob;
   FN_EVAL(f, a, err);  // gives the vectors their size, the Cuba wrappers fill them
   prob = err;
   int nregions = 0, n = 0, fail = 0;
   switch (options.method) {
     case IntegrationMethod::Cuhre:
-      cuhre(f, a, b, 1, options.epsrel, options.epsabs, c.flags, options.min_eval, options.max_eval, c.key, nullptr,
+      cuhre(f, a, b, 1, options.epsrel, options.epsabs, c.flags, options.min_eval, options.max_eval, c.key, statefile,
             nregions, n, fail, result, err, prob);
       break;
     case IntegrationMethod::Vegas:
       vegas(f, a, b, 1, options.epsrel, options.epsabs, c.flags, c.seed, options.min_eval, options.max_eval, c.nstart,
-            c.nincrease, c.nbatch, c.gridno, nullptr, n, fail, result, err, prob);
+            c.nincrease, c.nbatch, c.gridno, statefile, n, fail, result, err, prob);
       break;
     case IntegrationMethod::Suave:
       suave(f, a, b, 1, options.epsrel, options.epsabs, c.flags, c.seed, options.min_eval, options.max_eval, c.nnew,
-            c.nmin, c.flatness, nullptr, nregions, n, fail, result, err, prob);
+            c.nmin, c.flatness, statefile, nregions, n, fail, result, err, prob);
       break;
     case IntegrationMethod::Divonne:
       divonne(f, a, b, 1, options.epsrel, options.epsabs, c.flags, c.seed, options.min_eval, options.max_eval, c.key1,
               c.key2, c.key3, c.maxpass, c.border, c.maxchisq, c.mindeviation, 0, static_cast<int>(N), nullptr, 0,
-              nullptr, nullptr, nregions, n, fail, result, err, prob);
+              nullptr, statefile, nregions, n, fail, result, err, prob);
       break;
     default:
       throw std::invalid_argument("numint::cube_cuba: not a Cuba method");

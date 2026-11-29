@@ -151,11 +151,13 @@ void dist2bodymom_SEL(MeanFieldNucleusThick& nuc,Event& e,double& res,double& er
 					//complex<double> err(0.,0.);
 					
 					//--------- CUHRE---------------//
-					int nregions,neval,fail;
-					complex<double> ret,err,prob;
-					double epsabs = 1e-8;
-					double epsrel = 1e-4;
-					cuhre(mdf,lowerb,upperb,1,epsrel,epsabs,0x00,minEval,maxEval,11,NULL,nregions,neval,fail,ret,err,prob);
+					complex<double> ret;
+					numint::IntegrationOptions options{numint::IntegrationMethod::Cuhre, 1e-8, 1e-4, minEval, maxEval};
+					options.cuba.key = 11;
+					numint::CubaReport<complex<double> > report;
+					unsigned neval = 0;
+					numint::cube_cuba(options, mdf, lowerb, upperb, ret, neval, &report);
+					const complex<double> err = report.error;
 					intgrl_res += norm(ret); // norm is abs val squared
 					intgrl_err += 2.*fabs(real( ret*conj(err) )); // basic error propagation ignoring term of err^2
 					//cout << succes << "  --  " << count << " -- " << ret << "    " << intgrl_res << endl;
@@ -228,11 +230,13 @@ void dist2bodymom_SCX(MeanFieldNucleusThick& nuc,Event& e,double& res,double& er
 					//complex<double> err(0.,0.);
 					
 					//--------- CUHRE---------------//
-					int nregions,neval,fail;
-					complex<double> ret,err,prob;
-					double epsabs = 1e-8;
-					double epsrel = 1e-4;
-					cuhre(mdf,lowerb,upperb,1,epsrel,epsabs,0x00,minEval,maxEval,11,NULL,nregions,neval,fail,ret,err,prob);
+					complex<double> ret;
+					numint::IntegrationOptions options{numint::IntegrationMethod::Cuhre, 1e-8, 1e-4, minEval, maxEval};
+					options.cuba.key = 11;
+					numint::CubaReport<complex<double> > report;
+					unsigned neval = 0;
+					numint::cube_cuba(options, mdf, lowerb, upperb, ret, neval, &report);
+					const complex<double> err = report.error;
 					intgrl_res += norm(ret); // norm is abs val squared
 					intgrl_err += 2.*fabs(real( ret*conj(err) )); // basic error propagation ignoring term of err^2
 					//cout << succes << "  --  " << count << " -- " << ret << "    " << intgrl_res << endl;
@@ -313,11 +317,13 @@ void dist2bodymom_glauber(MeanFieldNucleusThick& nuc,Event& e,double& res,double
 					//complex<double> err(0.,0.);
 					
 					//--------- CUHRE---------------//
-					int nregions,neval,fail;
-					complex<double> ret,err,prob;
-					double epsabs = 1e-8;
-					double epsrel = 1e-4;
-					cuhre(mdf,lowerb,upperb,1,epsrel,epsabs,0x00,minEval,maxEval,11,NULL,nregions,neval,fail,ret,err,prob);
+					complex<double> ret;
+					numint::IntegrationOptions options{numint::IntegrationMethod::Cuhre, 1e-8, 1e-4, minEval, maxEval};
+					options.cuba.key = 11;
+					numint::CubaReport<complex<double> > report;
+					unsigned neval = 0;
+					numint::cube_cuba(options, mdf, lowerb, upperb, ret, neval, &report);
+					const complex<double> err = report.error;
 					intgrl_res += norm(ret); // norm is abs val squared
 					intgrl_err += 2.*fabs(real( ret*conj(err) )); // basic error propagation ignoring term of err^2
 					//cout << succes << "  --  " << count << " -- " << ret << "    " << intgrl_res << endl;
@@ -384,11 +390,13 @@ void dist2bodymom_rpwia(MeanFieldNucleusThick& nuc,Event& e,double& res,double& 
 					//complex<double> err(0.,0.);
 					
 					//--------- CUHRE---------------//
-					int nregions,neval,fail;
-					complex<double> ret,err,prob;
-					double epsabs = 1e-8;
-					double epsrel = 1e-4;
-					cuhre(mdf,lowerb,upperb,1,epsrel,epsabs,0x00,minEval,maxEval,11,NULL,nregions,neval,fail,ret,err,prob);
+					complex<double> ret;
+					numint::IntegrationOptions options{numint::IntegrationMethod::Cuhre, 1e-8, 1e-4, minEval, maxEval};
+					options.cuba.key = 11;
+					numint::CubaReport<complex<double> > report;
+					unsigned neval = 0;
+					numint::cube_cuba(options, mdf, lowerb, upperb, ret, neval, &report);
+					const complex<double> err = report.error;
 					
 					/*	
 					int nnew = 10000;

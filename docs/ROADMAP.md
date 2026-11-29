@@ -1318,8 +1318,18 @@ Do these one at a time, running the full test suite (including `slow`) after eac
     the callees do not use them. **Left as they are:** the GSL-style one-dimensional functors (`Ftor_PV`, `Ftor_PVfirst`, `Ftor_CFF`),
     `progs/benchmark/integrators.cpp` (benchmarks the `mdfunction` path), `ddiff_minerva_N.cpp` (not built, does not compile),
     and an unused `Ftor_b1` in `b1_calc.cpp` that commented-out code refers to. The earlier estimate of ~360 sites counted every mention of the type.
-    **Still to do:** move the direct calls of `progs/neutrinoQE/sdiff_Q2*.cpp`, `progs/2bodymom`, `Knockout/DQEinclusive` (a
-    flag 0-4 with another numbering, needs a mapping) onto `numint::cube`.
+    **Second half (done 2026-11-29):** the direct Cuba calls of the programs are on `numint::cube`. `CubaOptions` has a `statefile`
+    (Cuba's checkpoint file). The five-way choice of the flux integrator in `sdiff_Q2`, `sdiff_Q2p` and `sdiff_Q2QE` (0 Vegas, 1 Cuhre, 2 Romberg, 3 adaptive,
+    4 Divonne, with their precisions, flags 2, seed 235, the state files `<share>/statefile/...`) is one call of `numint::cube` with the options of
+    `progs/neutrinoQE/flux_integrator.hpp` (`flux_integrator_options`; another value of the flux integrator throws instead of silently
+    integrating nothing); the printed `count` of the last column now also counts the evaluations of the Cuba methods (it stayed 0
+    for them). The four Cuhre calls of `2bodymom.cpp` and the Suave call of `SCX_test.cpp` (they use the error estimate) call `numint::cube_cuba` with
+    a `CubaReport`. Checked: `unit_cuba` runs the legacy direct calls (the parameters of `sdiff_Q2`, `2bodymom`, `SCX_test`) next to `numint::cube` and
+    requires bit-identical results, errors and evaluation counts (all five flux integrators); `2bodymom_new` with the plane-wave
+    mode is bit-identical old versus new (35 lines, with the error estimates). **Not compared by running:** the `sdiff_Q2*` programs themselves (the carbon
+    integral takes more than 10 minutes), `2bodymom_new` with FSI, and `SCX_test_new` (its `main` does not call the function with the Suave call). **Nothing live
+    is left** in `Knockout/DQEinclusive*` (its Cuba cases are commented out); `progs/benchmark/integrators.cpp` keeps its direct `cuhre` call on purpose.
+    Note: `bin/2bodymom` is the archived program of `progs/attic/camille` (same executable name as the live `2bodymom_new`).
   - **Part 3 as first written:** other algorithms in the enumeration. The
     library has Cuba's `cuhre`, `vegas`, `suave` and `divonne` (`Integrator/numint/numint2Cuba.hpp`: `void`, with
     `nvec`, `flags`, a seed, algorithm-specific parameters (key, `nnew`/`flatness`, `nstart`/`nincrease`/`nbatch`,

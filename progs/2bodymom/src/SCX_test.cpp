@@ -98,15 +98,16 @@ void mdist2bodymom_SCX(MeanFieldNucleusThick& nuc,Event& e,double& res,double& e
 					*/
 					
 					//-------- Suave ----------------//
-					int nregions,neval,fail;
-					complex<double> ret,err,prob;
-					double epsabs = 1e-8;
-					double epsrel = 1e-4;
-					int seed = 113337;
-					int nnew = 5000;
-					int nmin = 2;
-					double flatness = 0.2;
-					suave(mdf,lowerb,upperb,1,epsrel,epsabs,0x00,seed,minEval,maxEval,nnew,nmin,flatness,NULL,nregions,neval,fail,ret,err,prob);
+					complex<double> ret;
+					numint::IntegrationOptions options{numint::IntegrationMethod::Suave, 1e-8, 1e-4, minEval, maxEval};
+					options.cuba.seed = 113337;
+					options.cuba.nnew = 5000;
+					options.cuba.nmin = 2;
+					options.cuba.flatness = 0.2;
+					numint::CubaReport<complex<double> > report;
+					unsigned neval = 0;
+					numint::cube_cuba(options, mdf, lowerb, upperb, ret, neval, &report);
+					const complex<double> err = report.error;
 					
 					std::cout << "shell1 m1 = " << e.shellindex1 << " " << m1 << " shell2 m2 = " << e.shellindex2 << " " << m2 << std::endl;	
 					std::cout << " ret is " << ret << "  real part is " << real(ret) << "  complex part is " << imag(ret) << std::endl;
