@@ -918,6 +918,11 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   members they change (hit point, interpolation state) stay in the worker; the memory is that of the process (copy on write); a worker that dies is an exception in the
   parent. **Not done:** the thin `GlauberGrid`, `OneGlauberGrid`, `ROMEAGrid` and `DistMomDistrGrid` (the same pattern, the last is the one the rho
   programs spend most of their time in per the note of `docs/rho_jacobian.md` section 6: not measured here), and the default of 4 is the author's choice (not the number of cores). Tests: `unit_fork_pool`, `reg_glauber_parallel` (slow).
+  **`DistMomDistrGrid` (2026-11-28):** the same for its grid points (slices of constant p; `DistMomDistrGrid::setProcesses`, default `NUCQCD_CORES`/4). Measured first, because it is where the rho
+  programs spend their time: carbon, shell 1, rho at 0.3 rad, 30 x 20 x 5: **738 s** for one bin and shell on one process against 8.3 s for the whole Glauber decay grid (which `RhoTCross` builds once per shell with `userset`). A rho point
+  (2 shells, a few angle bins) is therefore dominated by these grids. With 4 processes (the default): **167 s** for the 30 x 20 x 5 grid (738 s serial; this comparison includes the fix of the next paragraph's item, which also changes the cost; the clean
+  comparison, same code, 12 x 6 x 3 grid: 49.6 s on one process, 14.5 s on four, 3.4x). Bit for bit the same as one process once the out-of-bounds read of the previous item is fixed
+  (without it the grids of one and four processes differed by up to 16% at one p index). Test case in `reg_glauber_parallel`.
 - [x] **Remove the integrators `rombergerN` and `cube_romb`?** (`rombergerN` removed 2026-11-25, #82; `cube_romb` stays) (added 2026-11-23). The author
   remembers the adaptive integrators doing better, especially for multidimensional integrands with
   non-trivial boundaries or cuts inside the integrand. **Benchmark done 2026-11-23
