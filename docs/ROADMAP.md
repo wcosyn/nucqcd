@@ -57,7 +57,7 @@ the NaN at the corner of the nucleon grid, #99); the rho t/z check for carbon (#
 quadrature and cut edges, not the Jacobian); the SRC normalization on the z axis quantified (#102, at most ~2e-3 for carbon); the thin `GlauberGrid` in the frame
 of the particle (#103, 30-40x faster, `GG_off` values moved by up to 3e-3); parallel grid filling with forked workers, `NUCQCD_CORES` (default 4), for the thick grids (#104) and for `DistMomDistrGrid`, the
 dominant cost of the rho programs (#107); **an out-of-bounds read in `DistMomDistrGrid` that could put errors of up to 16% into `Rhogrid.*` cache files, fixed in #105 (delete those caches)**; the investigation of the bundled
-Fortran parametrizations against LHAPDF (item below); and the retirement of the buggy `Poldeut::calc_Double_Asymm` (#110: g1 at the wrong x, a documented x that was probably a typo; no published result depends on it; the three Bjorken x are now defined in the `Poldeut` class description).
+Fortran parametrizations against LHAPDF (item below); and the retirement of the buggy `Poldeut::calc_Double_Asymm` (#110: g1 at the wrong x, a documented x that was probably a typo; no published result depends on it; the three Bjorken x are now defined in the `Poldeut` class description); the decision to keep the bundled Alekhin, CTEQ, HMRS and GRSV codes (#111); the measurements of the pion, `OneGlauberGrid`, `ROMEAGrid` and thin `GlauberGrid` timings (#112, #113: `DistMomDistrGrid` dominates the rho and pion programs); and parallel filling of `OneGlauberGrid` and the thin `GlauberGrid` (#114, 3.1x with 4 processes, files identical). **All Glauber grid classes that matter for production now fill their points in parallel (`NUCQCD_CORES`, default 4).**
 
 **Options for the next step** (my recommended order; the author decides):
 1. **Open leads** (step 4, "Open leads (to investigate)"):
@@ -70,9 +70,9 @@ Fortran parametrizations against LHAPDF (item below); and the retirement of the 
      reviving the class is still open, see the item);
    - ~~the **PARTONS setup** on the second computer~~ (2026-11-27: the VGG99 PDF set was never given to PARTONS v5, fixed; the
      NaN at the corner of the nucleon grid fixed, see the item).
-2. **Glauber grids:** the off-axis speed is done for the thick grids (#97: the integrals in the frame of the particle; values
-   changed by up to a few 1e-3, towards the converged value). Parallel filling is done for the thick grids (2026-11-28, `NUCQCD_CORES`, see the item); open: the same for the thin `GlauberGrid`, `OneGlauberGrid`, `ROMEAGrid`, `DistMomDistrGrid`, the missing SRC normalization term on the z axis (see the item: at most ~2e-3 for carbon with the production correlation grid, quantified 2026-11-28).
-   The hierarchy dedup is done (#77, #92, #93, #94);
+2. **Glauber grids:** the off-axis speed is done for the thick grids (#97) and the thin grid (#103; values changed by up to a few 1e-3, towards the converged value). Parallel filling (`NUCQCD_CORES`, default 4) is done for the thick grids (#104),
+   `DistMomDistrGrid` (#107) and `OneGlauberGrid`/`GlauberGrid` (#114); `ROMEAGrid` keeps its own loops (0.13 s, not worth it). Open: the missing SRC normalization term on the z axis (at most ~2e-3 for carbon with the production
+   correlation grid, quantified in #102; the author left it), and the `Rhogrid.*` caches computed before #105 may contain wrong points (delete them; how many were affected was not measured). The hierarchy dedup is done (#77, #92, #93, #94);
    only the named `printFsi_*_grid` functions are left, low priority.
 3. **Smaller items:** other integration algorithms in `numint::cube` (step 6, optional part 3), the hard-coded absolute paths in some programs (step 6, copy-paste leftovers), the longest files of the libraries other than `Glauber/` (see the item on long files, step 6),
    `SolvePhotonAndParticle1` (134 lines), reporting the Suave bug to the Cuba authors, a format string that gives
