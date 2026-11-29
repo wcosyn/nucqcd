@@ -53,8 +53,11 @@ nucqcd_add_library(ToolsCore
     GridCache.cpp
     Matrix.cpp
     GammaStructure.cpp
+    GammaStructure_Operators.cpp
     FourVector.cpp
     Spinor.cpp
+    Spinor_Helicity.cpp
+    Spinor_LorentzRotation.cpp
     LorentzQuaternion.cpp
     recmosh.cpp
     Vector3.cpp
