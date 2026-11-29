@@ -255,37 +255,6 @@ private:
    * \param r [fm] radial coordinate
    * \return the integrand */
   double intRhoRpw(const double r) const;
-  /*! struct for the 1D integrator of the plane-wave grid */
-  struct Ftor_pw {
-    /*! integrand function */
-    static void exec(const numint::array<double,1> &x, void *param, numint::vector_d &ret) {
-      Ftor_pw &p = * (Ftor_pw *) param;
-      ret = numint::vector_d(1, p.grid->intRhoRpw(x[0]));  // the integrator hands over an empty vector
-    }
-    DistMomDistrGrid *grid; /*!< the grid whose plane-wave grid is computed */
-  };
-
-  /*! struct that is used for integrators (clean ones)*/
-  struct Ftor_one {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_z &ret) {
-      Ftor_one &p = * (Ftor_one *) param;
-      p.f(ret,x[0],x[1],x[2],*p.grid,p.m);
-    }
-    DistMomDistrGrid *grid;/*!< pointer to the grid where the integration is performed */
-    int m;/*!< knockout level */
-    /*! integrandum 
-    * \param res results
-    * \param r first integration variable
-    * \param costheta second integration variable
-    * \param phi third integration variable
-    * \param grid the grid instance
-    * \param m index in m_j
-     */
-    void (*f)(numint::vector_z & res, double r, double costheta, double phi, DistMomDistrGrid & grid, 
-	      int m);
-  };
   /*! integrandum function (clean ones)*/
   static void klaas_distint(numint::vector_z &, double r, double costheta, double phi, DistMomDistrGrid & grid, 
 			    int m);

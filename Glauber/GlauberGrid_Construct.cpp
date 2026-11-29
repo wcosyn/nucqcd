@@ -205,16 +205,9 @@ void GlauberGrid::calcGlauberphasesBoth(const int i, const int j, const int k) {
         numint::array < double, 3 > lower = { {0., -1., 0.} };
         numint::array < double, 3 > upper = { {getPnucleus()->getRange(), 1., 2. * PI} };
 
-        GlauberGrid::Ftor_one F;
-        F.grid = this;
-        F.level = level;
-        F.mm = mm;
-        numint::mdfunction < numint::vector_z, 3 > mdf;
-        mdf.func = &Ftor_one::exec;
-        mdf.param = &F;
+        auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) { klaas_one_bound(out, x[0], x[1], x[2], *this, level, mm); };
         vector<complex<double> > ret(2, 0.);
-        F.f = klaas_one_bound;
-        res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, mdf, lower, upper, ret, count, 0);
+        res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, integrand, lower, upper, ret, count, 0);
         fsi_grid[level][mm][i][j][k] = ret[0];
         fsi_ct_grid[level][mm][i][j][k] = ret[1];
 
@@ -242,16 +235,9 @@ void GlauberGrid::calcGlauberphasesCt(const int i, const int j, const int k) {
         numint::array < double, 3 > lower = { {0., -1., 0.} };
         numint::array < double, 3 > upper = { {getPnucleus()->getRange(), 1., 2. * PI} };
 
-        GlauberGrid::Ftor_one F;
-        F.grid = this;
-        F.level = level;
-        F.mm = mm;
-        numint::mdfunction < numint::vector_z, 3 > mdf;
-        mdf.func = &Ftor_one::exec;
-        mdf.param = &F;
+        auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) { klaas_one_bound_ct(out, x[0], x[1], x[2], *this, level, mm); };
         vector<complex<double> > ret(1, 0.);
-        F.f = klaas_one_bound_ct;
-        res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, mdf, lower, upper, ret, count, 0);
+        res = numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, integrand, lower, upper, ret, count, 0);
         fsi_ct_grid[level][mm][i][j][k] = ret[0];
 
       }

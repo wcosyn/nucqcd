@@ -204,15 +204,9 @@ void ROMEAGrid::calcROMEAphase(const int i, const int j, const int k) {
 	lower[0]=-getPnucleus()->getRange();
 	upper[0]=getParticles()[it].getHitz();
     }
-    ROMEAGrid::Ftor_one F;
-    F.grid = this;
-    F.it=it;
-    numint::mdfunction < numint::vector_z, 1 > mdf;
-    mdf.func = &Ftor_one::exec;
-    mdf.param = &F;
+    auto integrand = [&](const numint::array<double,1> &x, numint::vector_z &out) { klaas_one_bound(out, x[0], *this, it); };
     vector<complex<double> > ret(1, 0.);
-    F.f = klaas_one_bound;
-    res = numint::cube({integrator, 1.E-12, prec, 200, 2000000}, mdf, lower, upper, ret, count, 0);
+    res = numint::cube({integrator, 1.E-12, prec, 200, 2000000}, integrand, lower, upper, ret, count, 0);
 //       cout << i << " " << j << " " << k << " " << real(ret[0]) << " " << imag(ret[0]) << endl;
     fsi_grid[i][j][k] *= exp(-nucqcd::i_unit*getParticles()[it].getMass()/getParticles()[it].getP()*ret[0]/nucqcd::hbarc);
   }
