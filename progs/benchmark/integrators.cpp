@@ -11,7 +11,7 @@
 //          and the plane-wave A(e,e'p) cross section (EMQECross). Reference: cube_adaptive at 1e-6 (1e-8
 //          took hours for one grid). Every run has a time limit (60 s in part A, 600 s in part B).
 // Usage: integrators [parts] with parts any of A, B, C, D (default AB; C: the evaluation cap of the A(e,e'p)
-// cross section, see part_c; D: Part A for Vegas, Suave, Divonne and Part B for Cuhre, Vegas, Suave, Divonne, through numint::cube; E: cube_adaptive in Part B again, with the code of the day). Cuba runs with CUBACORES=0, i.e. without worker processes
+// cross section, see part_c; D: Part A for Vegas, Suave, Divonne and Part B for Cuhre, Vegas, Suave, Divonne, through numint::cube; E: cube_adaptive in Part B again, with the code of the day; F: the accuracy of the Glauber phase versus the nucleus; optional arguments: comma list of nuclei, "thin" or "thick"). Cuba runs with CUBACORES=0, i.e. without worker processes
 // (set CUBACORES to compare timings with more cores). Grids are computed in empty temporary directories (NUCQCD_GRID_DIR), never read
 // from a cache.
 #include <Integrator/numint/cube.hpp>
@@ -23,6 +23,7 @@
 #include <Tools/Kinematics/ElectronKinematics.hpp>
 #include <Tools/Kinematics/Kinematics2to2.hpp>
 #include <Glauber/FastParticle.hpp>
+#include <Glauber/GlauberGrid.hpp>
 #include <Glauber/GlauberGridThick.hpp>
 #include <Glauber/MeanFieldNucleusThick.hpp>
 #include <Knockout/EMQECross.hpp>
@@ -354,6 +355,72 @@ void part_b(const std::vector<int> &methods) {
   }
 }
 
+
+// Part F: how the accuracy of the Glauber phase depends on the nucleus. The thin GlauberGrid multiplies the factors of all the nucleons
+// (productOfShells: every shell and m to the power 2), so the errors of the individual factors accumulate with A; the thick grids
+// integrate the density once. Deviation of the phase (RMSGA) at 4 points from the same grid at precision 1e-8 (min_eval 2000, cap 2e6
+// evaluations as in the classes), adaptive cubature, proton of 1500 MeV.
+void part_f(const std::string &nuclei, const std::string &grids) {
+  const std::string share = nucqcd::share_dir;
+  const double pts[][3] = {{0.1, -0.9, 1.}, {0.3, -0.5, 0.4}, {0.5, 0.2, 0.}, {0.8, 0.9, 2.5}};  // r in units of the range of the nucleus
+  std::printf("\n# Part F: accuracy of the Glauber phase versus the nucleus (proton, 1500 MeV): max. relative deviation of the phase at 4 points\n");
+  std::printf("# from precision 1e-8 (same grid class, 4x4x3 grid); runs over %d s are stopped. |phase| = smallest |phase| of the 4 points\n", kTimeLimitB);
+  std::printf("# %-6s %-4s %-6s %-6s %8s %12s %10s %10s\n", "nuc", "A", "grid", "theta", "prec", "max.rel.dev", "|phase|", "time [s]");
+  struct Nuc { MeanFieldNucleus::Type type; const char *name; };
+  for (Nuc nuc : {Nuc{MeanFieldNucleus::He, "He"}, Nuc{MeanFieldNucleus::C, "C"}, Nuc{MeanFieldNucleus::Fe, "Fe"}, Nuc{MeanFieldNucleus::Pb, "Pb"}})
+    for (int thin : {1, 0})
+      for (double theta : {0.0, 0.5}) {
+        if (nuclei != "all" && ("," + nuclei + ",").find(std::string(",") + nuc.name + ",") == std::string::npos) continue;
+        if (grids != "both" && grids != (thin ? "thin" : "thick")) continue;
+        if (thin && theta == 0.0) continue;  // the thin grid is for a proton off the z axis (OneGlauberGrid along z)
+        auto phases = [&](double prec) {
+          return [=, &share, &pts]() {
+            fresh_grid_dir(std::string("F_") + nuc.name + std::to_string(thin) + std::to_string(theta) + std::to_string(prec));
+            std::vector<double> v;
+            auto fill = [&](auto &grid, double range) {
+              FastParticle proton(0, 0, 1500., theta, 0., 8., 0., 1., 1., share);
+              grid.addParticle(proton);
+              grid.fillGrids();
+              for (auto &p : pts) {
+                std::complex<double> c = grid.getFsiGridN_interp3(0, p[0] * range, p[1], p[2]);
+                v.push_back(c.real());
+                v.push_back(c.imag());
+              }
+            };
+            if (thin) {
+              MeanFieldNucleus nucleus(nuc.type, share);
+              GlauberGrid grid(4, 4, 3, &nucleus, prec, IntegrationMethod::Adaptive, share);
+              fill(grid, nucleus.getRange());
+            } else {
+              MeanFieldNucleusThick nucleus(nuc.type, share);
+              GlauberGridThick grid(4, 4, 3, &nucleus, prec, IntegrationMethod::Adaptive, share);
+              fill(grid, nucleus.getRange());
+            }
+            return v;
+          };
+        };
+        const int A = MeanFieldNucleus(nuc.type, share).getA();
+        std::vector<double> ref, vals;
+        if (!limited(phases(1e-8), ref)) {
+          std::printf("  %-6s %-4d %-6s %-6.1f reference did not finish within %d s\n", nuc.name, A, thin ? "thin" : "thick", theta, kTimeLimitB);
+          continue;
+        }
+        double minphase = 1e9;
+        for (size_t i = 0; i + 2 < ref.size(); i += 2) minphase = std::min(minphase, std::hypot(ref[i], ref[i + 1]));
+        for (double prec : {1e-2, 1e-3, 1e-4, 1e-5, 1e-6}) {
+          if (!limited(phases(prec), vals)) {
+            std::printf("  %-6s %-4d %-6s %-6.1f %8.0e %12s\n", nuc.name, A, thin ? "thin" : "thick", theta, prec, "timeout");
+          } else {
+            double dev = 0;
+            for (size_t i = 0; i + 2 < ref.size(); i += 2)
+              dev = std::max(dev, std::hypot(vals[i] - ref[i], vals[i + 1] - ref[i + 1]) / std::hypot(ref[i], ref[i + 1]));
+            std::printf("  %-6s %-4d %-6s %-6.1f %8.0e %12.3e %10.3f %10.2f\n", nuc.name, A, thin ? "thin" : "thick", theta, prec, dev, minphase, vals.back());
+          }
+          std::fflush(stdout);
+        }
+      }
+}
+
 // Part C: the accuracy of the A(e,e'p) cross sections is set by the evaluation cap maxEval that the caller
 // passes (cube_adaptive stops at maxEval for the 24-component amplitude integral, whatever the requested
 // precision): scan maxEval at requested precision 1e-5, plane wave and RMSGA (one Glauber grid, computed once).
@@ -383,13 +450,14 @@ void part_c() {
 }  // namespace
 
 int main(int argc, char *argv[]) {
-  nucqcd::RunLog runlog(argc, argv, {"parts (any of A, B, C, D, E)"});
+  nucqcd::RunLog runlog(argc, argv, {"parts (any of A, B, C, D, E, F)", "F: nuclei (comma list, default all)", "F: grids (thin, thick, both)"});
   setenv("CUBACORES", "0", 0);  // Cuba evaluates in this process (no workers), for comparable timings
   gsl_set_error_handler_off();
   const std::string parts = argc > 1 ? argv[1] : "AB";  // C on request
   if (parts.find('A') != std::string::npos) part_a({0, 1, 2, 3});
   if (parts.find('B') != std::string::npos) part_b({1, 2});
   if (parts.find('C') != std::string::npos) part_c();
+  if (parts.find('F') != std::string::npos) part_f(argc > 2 ? argv[2] : "all", argc > 3 ? argv[3] : "both");
   if (parts.find('E') != std::string::npos) {  // cube_adaptive on the real integrands at the requested precisions, with the code of the day, for Part D
     std::printf("\n# Part E: cube_adaptive at the requested precisions of Part D\n");
     part_b({2});

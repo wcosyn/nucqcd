@@ -44,7 +44,7 @@ public:
     /*! Constructor for weak charged current processes
    * \param lepton contains all the lepton kinematics
    * \param pnucl pointer to a MF nucleus instance
-   * \param prec precision you want in the integrations
+   * \param prec precision you want in the integrations (for heavy nuclei see "Precision and heavy nuclei" in the description of AbstractFsiGrid)
    * \param integrator which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); the integers 1 and 2 convert with nucqcd::integration_method()
    * \param dir std::string that contains dir with all input, should be the ./share subdir of the project!
   * \param charged neutral weak current [0] or charged weak current [1]
@@ -65,7 +65,7 @@ public:
    * segfaulted until 2026-11 and has never been compared with a published NC result.
    * \param elec contains all the electron kinematics
    * \param pnucl pointer to a MF nucleus instance
-   * \param prec precision you want in the integrations
+   * \param prec precision you want in the integrations (for heavy nuclei see "Precision and heavy nuclei" in the description of AbstractFsiGrid)
    * \param integrator which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); the integers 1 and 2 convert with nucqcd::integration_method()
    * \param dir std::string that contains dir with all input, should be the ./share subdir of the project!
   * \param charged neutral weak current [0] or charged weak current [1]

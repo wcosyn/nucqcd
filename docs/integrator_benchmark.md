@@ -194,3 +194,50 @@ reference takes 2.6 s / 7.7 s), **Divonne 1.3e-6 / 1.5e-6 (0.9 s / 3.1 s)**, Veg
    Cuba method in production therefore needs the report to be checked, at least for Suave and Divonne.
 5. Limits of this benchmark: two real integrands, one nucleus, deviations against a `cube_adaptive` reference (good to ~1e-7
    along z, limited by the evaluation cap off axis), one run per entry.
+
+## Part F: the accuracy of the Glauber phase versus the nucleus (2026-11-29)
+
+The author's experience was that heavier nuclei needed a smaller requested precision (or a higher floor of evaluations), because the
+phase is a product of many factors. Nothing in the code depends on A: the grid classes take `prec` from the caller and use a fixed floor
+(`min_eval` 2000) and cap (2·10⁶, 5·10⁶ with CT); the programs choose `prec` themselves (`pionestimate`: 1e-5 for carbon, 1e-6 for the other
+nuclei; `transp`, `rhoset` and others: command line; `sdiff_Q2*`: 1e-4; `A_QE_cross` and the `Obstest` programs: 1e-5).
+`bin/integrators F [nuclei] [thin|thick]` measures it: a 1500 MeV proton, 4×4×3 grids, `cube_adaptive`, the phase (RMSGA) at four points
+compared with the same grid at 1e-8 (`GlauberGrid` is the thin nucleus, the product of the factors of all shells with every m squared,
+`productOfShells`; `GlauberGridThick` integrates the density once). Four processes fill the grid points.
+
+**Off axis (θ = 0.5 rad), maximum relative deviation of the phase, floor 2000:**
+
+| Requested prec | He thin | He thick | C thin | C thick | Fe thin | Fe thick | Pb thin | Pb thick |
+|---|---|---|---|---|---|---|---|---|
+| 1e-2 | 2.8e-4 | 2.9e-4 | 1.7e-4 | 2.4e-4 | 1.1e-1 | 2.1e-1 | 1.0e-1 | 3.5e-1 |
+| 1e-3 | 1.8e-5 | 1.3e-5 | 7e-5 | 9e-5 | **4.8e-2** | **9.9e-2** | **3.6e-2** | **4.9e-2** |
+| 1e-4 | 1.1e-5 | 7.8e-6 | 2.6e-5 | 3.3e-5 | **4.8e-2** | **9.9e-2** | **1.3e-2** | **3.0e-2** |
+| 1e-5 | 3e-6 | 3e-6 | 6e-7 | 5e-7 | 9e-8 | 5e-8 | 7e-7 | 5e-7 |
+| 1e-6 | 5e-9 | 0 | 3e-9 | 0 | 8e-9 | 0 | 1e-7 | 0 |
+
+Time (s) at 1e-3 / 1e-5: thin He 0.03 / 0.2, C 0.4 / 1.4, Fe 2.5 / 10, Pb 9 / 170; thick He 0.2 / 6, C 0.15 / 7, Fe 0.2 / 5.5, Pb 1.0 / 9.
+Along the z axis (thick grid only) there is no problem at any A: Fe 1.2e-4 and Pb 8e-4 at 1e-3, 1e-6 at 1e-5.
+
+- **For A ≳ 50 off axis, requested precisions of 1e-3 and 1e-4 leave errors of 1% to 10%** that are the same at both
+  (Fe: 4.8e-2 and 4.8e-2; the integrator stops early on a wrong value), and only 1e-5 is right (better than 1e-6). He and C are fine at 1e-3.
+- **The thin and the thick grid show the same problem**, with errors of the same size, so the product over the A−1 factors of the thin grid is not what
+  causes it here (it may add to it; no difference was seen). The common cause is the integrand: in the coordinates of the particle the profile
+  function is narrow (about 0.5 fm) compared with a nucleus whose range grows as A^(1/3), so 2000 evaluations do not sample it.
+- **A higher floor of evaluations is the better remedy.** `min_eval` temporarily overridden by an environment variable (not in the code; the reference
+  at 1e-8 with the same floor), thick grid, θ = 0.5 rad, deviation (time):
+
+| | floor 2000 (now) | floor 2·10⁴ | floor 2·10⁵ |
+|---|---|---|---|
+| Fe, prec 1e-3 | 9.9e-2 (0.18 s) | 9.9e-2 (0.30 s) | **4.6e-8 (1.4 s)** |
+| Fe, prec 1e-5 | 4.9e-8 (5.5 s) | 4.9e-8 | 4.6e-8 (6.5 s) |
+| Pb, prec 1e-3 | 4.9e-2 (0.96 s) | 4.9e-2 (1.3 s) | **7.8e-6 (2.0 s)** |
+| Pb, prec 1e-4 | 3.0e-2 (6.0 s) | 3.0e-2 (7.1 s) | 7.8e-6 (7.3 s) |
+| Pb, prec 1e-5 | 4.6e-7 (9.1 s) | 4.6e-7 | 2.6e-7 (10.8 s) |
+
+  A floor of 2·10⁴ (10×) does not help, 2·10⁵ (100×) cures it at every precision from 1e-2 to 1e-5, and is cheaper than asking for 1e-5 at the
+  old floor (Fe 1.4 s against 5.5 s, Pb 2.0 s against 9.1 s).
+- **Recommendation:** for A ≳ 50 use a requested precision of 1e-5 or smaller; if the floor of evaluations becomes a parameter of the grid classes (ROADMAP),
+  set it to about 2·10⁵ for heavy nuclei. Changing the default would change grids at the 1e-2 level for heavy nuclei and is the author's decision. The
+  result of an earlier calculation for a heavy nucleus at 1e-3 or 1e-4 should be checked.
+- Limits: one particle (a proton of 1500 MeV), one angle, four grid points, a 4×4×3 grid, one run per entry; the cap and floor of the classes
+  are as of 2026-11-29. The error estimate of `numint::cube` (#125) is no help here: the integrator reports convergence while being wrong.
