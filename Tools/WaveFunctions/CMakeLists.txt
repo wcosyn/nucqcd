@@ -6,6 +6,8 @@
 nucqcd_add_library(ToolsWaveFunctions
   SOURCES
     Deuteron.cpp
+    Deuteron_Parametrizations.cpp
+    Deuteron_Nijmegen.cpp
     WavefunctionImplementation.cpp
     YukawaWavefunction.cpp
     GrossWavefunction.cpp

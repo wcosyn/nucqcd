@@ -74,7 +74,7 @@ Fortran parametrizations against LHAPDF (item below); and the retirement of the 
    `DistMomDistrGrid` (#107) and `OneGlauberGrid`/`GlauberGrid` (#114); `ROMEAGrid` keeps its own loops (0.13 s, not worth it). Open: the missing SRC normalization term on the z axis (at most ~2e-3 for carbon with the production
    correlation grid, quantified in #102; the author left it), and the `Rhogrid.*` caches computed before #105 may contain wrong points (delete them; how many were affected was not measured). The hierarchy dedup is done (#77, #92, #93, #94);
    only the named `printFsi_*_grid` functions are left, low priority.
-3. **Smaller items:** other integration algorithms in `numint::cube` (step 6, optional part 3), the hard-coded absolute paths in some programs (step 6, copy-paste leftovers), the longest files of the libraries other than `Glauber/` (see the item on long files, step 6),
+3. **Smaller items:** other integration algorithms in `numint::cube` (step 6, optional part 3), the hard-coded absolute paths in some programs (step 6, copy-paste leftovers), the files of 800-900 lines (see the item on long files, step 6; the six over 1000 lines were split 2026-11-28),
    `SolvePhotonAndParticle1` (134 lines), reporting the Suave bug to the Cuba authors, a format string that gives
    no scenario at all is still accepted (step 6, long functions), `Resonance` stays in the DIS library although
    only the archived class used it.
@@ -1194,6 +1194,20 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   tables `NucleonEMOperatorTables.cpp` and `global2009.f`); elsewhere in the libraries `Tools/WaveFunctions/Deuteron.cpp` (2169), `Tools/Kinematics/Kinematics.cpp`
   (1745), `Knockout/DQEinclusive.cpp` (1275), `DIS/InclusiveCross.cpp` (1173), `Tools/Core/Spinor.cpp` (1165) and `GammaStructure.cpp` (1072) are
   longer than 1000 lines (not looked at).
+  **The six files over 1000 lines of the other libraries (2026-11-28):** split the same way (the functions moved verbatim, groups of the class into new files; the statics and constructors stay in the original):
+  `Tools/WaveFunctions/Deuteron.cpp` 2169 -> 681 + `Deuteron_Parametrizations.cpp` 646 (the `Create*Wavefunction` of CD-Bonn, Paris, AV18, Gross, test) + `Deuteron_Nijmegen.cpp` 905 (one function, the Nijm93 table);
+  `Tools/Kinematics/Kinematics.cpp` 1745 -> 536 + `_Format` 411 (`SetFormat`, `ReadFormatString`, names, `SetVar`/`GetVar`) + `_Stepping` 392 + `_Update` 491 (`UpdateKinematics`, the variable arrays, print, help);
+  `Knockout/DQEinclusive.cpp` 1275 -> 680 + `DQEinclusive_PV.cpp` 618 (the principal-value parts); `DIS/InclusiveCross.cpp` 1173 -> 501 + `_Off` 373 + `_Variants` 330 (Gauss and uniform);
+  `Tools/Core/Spinor.cpp` 1165 -> 422 + `Spinor_Helicity.cpp` 570 + `Spinor_LorentzRotation.cpp` 225; `Tools/Core/GammaStructure.cpp` 1072 -> 575 + `GammaStructure_Operators.cpp` 516.
+  A splitter script (new file: the includes and `using` lines of the original, the moved line ranges, the closing of the namespace) checked that the multiset of the lines of the original is that of the new files (apart from the
+  copied includes and the new file comments). Checked: `ctest` 164/164 (references unchanged); output of programs was not compared bit for bit with the code before (moving functions between files can change the last bits through the compiler's choice of
+  fused multiply-adds, as in #93 and #96). **Found by the split (a latent bug, preserved):** the definitions of `InclusiveCross::FSI_int` and `AzzFSI_int` have a default argument (`size_t it2=0`) that the header does not, so only code *below* them in
+  `InclusiveCross.cpp` could use it, and the Gauss and uniform variants (`FSI_int_Gauss`, `FSI_int_uniform`, `AzzFSI_int_uniform`, now in `InclusiveCross_Variants.cpp`) called them with one argument fewer than they take (without `thetapol`): the call
+  compiled as `thetapol = itt`, `itt = it2`, `it2 = 0`. In those callers `it2` is 0 (`F.it2 = 0` in `calc_F2DincFSI_Gauss`, `_uniform`, `calc_AzzincFSI_uniform`), so (1) `FSI_int` always takes the mass of resonance 0 for `otherWx2` instead of that of resonance `it`
+  (`thetapol` is not used by `FSI_int`): this is the F2 of `calc_F2DincFSI_Gauss` and `calc_F2DincFSI_uniform`, which the **live programs `progs/incldis/disincGauss.cpp` and `disuniform.cpp` call** (only matters with more than one resonance); (2) `AzzFSI_int` takes the resonance index as the
+  polarization angle `thetapol` in `cos(2 thetapol)` (dead: only commented-out lines of `Azzuniform.cpp` call `calc_AzzincFSI_uniform`). The split keeps the old behaviour with explicit arguments (a comment at the calls); the calls of the `_off` variants pass `thetapol = 0.` and the right indices. **Not fixed: a decision for the author** (it changes the F2 of the Gauss and
+  uniform programs when there are several resonances; the `_off` variants are right).
+  The longest files left in the libraries: `Knockout/DeuteronMomDistr.cpp` 899, `GPD_Partons/Deut_Conv_GPD_V.cpp` 861 and `Tools/Kinematics/Kinematics2to3_Update.cpp` 823 (and the header `Integrator/numint/numint.hpp` 1181, `Glauber/NucleonEMOperatorTables.cpp` data).
 - [x] **Comments that belong to another file (copy-paste leftovers)** (crawl of 2026-11-26, fixed the same day, mostly
   comments; **partly done**, see the rest below). A scripted crawl of the tracked C++ files outside `progs/attic` and
   `tests/` (file tags, header guards, the first comment block of every file against the file name, usage lines against

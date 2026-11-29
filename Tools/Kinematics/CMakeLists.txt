@@ -5,6 +5,9 @@
 nucqcd_add_library(ToolsKinematics
   SOURCES
     Kinematics.cpp
+    Kinematics_Format.cpp
+    Kinematics_Stepping.cpp
+    Kinematics_Update.cpp
     Kinematics2to2.cpp
     Kinematics2to3.cpp
     Kinematics2to3_ReadFormatString.cpp

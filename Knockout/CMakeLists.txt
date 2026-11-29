@@ -9,4 +9,5 @@ nucqcd_add_library(Knockout
     WeakQEHadronCurrent.cpp
     WeakQECross.cpp
     DQEinclusive.cpp
+    DQEinclusive_PV.cpp
   LINK ToolsWaveFunctions Integrator Glauber)

@@ -2,6 +2,8 @@
 nucqcd_add_library(DIS
   SOURCES
     InclusiveCross.cpp
+    InclusiveCross_Off.cpp
+    InclusiveCross_Variants.cpp
     DeuteronCross.cpp
     Resonance.cpp
     He3Cross.cpp
