@@ -1325,9 +1325,9 @@ Do these one at a time, running the full test suite (including `slow`) after eac
     integrating nothing); the printed `count` of the last column now also counts the evaluations of the Cuba methods (it stayed 0
     for them). The four Cuhre calls of `2bodymom.cpp` and the Suave call of `SCX_test.cpp` (they use the error estimate) call `numint::cube_cuba` with
     a `CubaReport`. Checked: `unit_cuba` runs the legacy direct calls (the parameters of `sdiff_Q2`, `2bodymom`, `SCX_test`) next to `numint::cube` and
-    requires bit-identical results, errors and evaluation counts (all five flux integrators); `2bodymom_new` with the plane-wave
-    mode is bit-identical old versus new (35 lines, with the error estimates). **Not compared by running:** the `sdiff_Q2*` programs themselves (the carbon
-    integral takes more than 10 minutes), `2bodymom_new` with FSI, and `SCX_test_new` (its `main` does not call the function with the Suave call). **Nothing live
+    requires bit-identical results, errors and evaluation counts (all five flux integrators); `2bodymom_new` in the plane-wave
+    and Glauber modes is bit-identical old versus new (35 and 19 lines, with the error estimates). **Not compared by running:** the `sdiff_Q2*` programs themselves (the carbon
+    integral takes more than 10 minutes), the SCX and SEL modes of `2bodymom_new`, and `SCX_test_new` (its `main` does not call the function with the Suave call). **Nothing live
     is left** in `Knockout/DQEinclusive*` (its Cuba cases are commented out); `progs/benchmark/integrators.cpp` keeps its direct `cuhre` call on purpose.
     Note: `bin/2bodymom` is the archived program of `progs/attic/camille` (same executable name as the live `2bodymom_new`).
   - **Part 3 as first written:** other algorithms in the enumeration. The
