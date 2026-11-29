@@ -40,7 +40,7 @@ namespace nucqcd {
  *
  * The structure functions of the nucleon (F1, F2, g1, g1+g2) are functions of x_n.
  * calc_dsigma_unpol takes the rescaled x (from its definition of y: \f$ x y = 2Q^2/(s-M_d^2) \f$ gives \f$ x = Q^2/(P_d\cdot q) \f$).
- * (A function that was removed in 2026-11, calc_Double_Asymm, took \f$ 2Q^2/(P_d\cdot q) = 4x_d \f$, the convention of the 2016 draft.)
+ * (A function that was removed in 2026-11 as buggy, calc_Double_Asymm, documented its x as \f$ 2Q^2/(P_d\cdot q) = 4x_d \f$, probably a typo, and its code used that: do not follow it.)
  */
 class Poldeut{
   
