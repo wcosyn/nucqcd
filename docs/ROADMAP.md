@@ -951,6 +951,9 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   **Pion grids measured (2026-11-28):** `PionTCross` has the same structure as `RhoTCross` (a `GlauberGridThick` 60 x 20 x 5 built once per shell with `userset`, a `DistMomDistrGrid` 30 x 20 x 5 per angle bin and shell). Carbon, shell 1,
   pion of 2.7 GeV at 0.3 rad, 25 mb, cold cache: Glauber grid **6.7 s** (1 process) / 1.9 s (4); `DistMomDistrGrid` **534 s** (1 process) / **138 s** (4 processes, 3.9x; the one-process run was running next to the four-process one on a 12-thread machine); the grid files are
   identical byte for byte. So for the pion too the momentum-distribution grids dominate (about 28% cheaper than the rho, 738 s: fewer grid variants), and #107 speeds them up. One integral of the pion grid stopped at `maxEval` with a huge estimated relative error (10^4, a near-zero integral; not investigated).
+  **The other grids measured (2026-11-28), one proton along z, carbon, `cube_adaptive` 1e-3, cold cache:** `OneGlauberGrid(120, 36)` (what `EMQECross` and `EMQEHadronCurrent` build, one per 10 MeV bin of the proton momentum) **5.0-5.8 s** (p = 600-3000 MeV);
+  `ROMEAGrid(120, 36, 5)` (`WeakQEHadronCurrent`, neutrino) **0.13 s**; the thin `GlauberGrid` is not used by any library or program code (tests only; 0.5 s for 4 x 4 x 3 since #103). So only `OneGlauberGrid` is worth parallelizing, and only for scans over many
+  proton momenta (a scan with 100 momentum bins is ~9 minutes of grid filling, ~2.5 minutes with 4 processes by the factor of the other grids); not done.
 - [x] **Remove the integrators `rombergerN` and `cube_romb`?** (`rombergerN` removed 2026-11-25, #82; `cube_romb` stays) (added 2026-11-23). The author
   remembers the adaptive integrators doing better, especially for multidimensional integrands with
   non-trivial boundaries or cuts inside the integrand. **Benchmark done 2026-11-23
