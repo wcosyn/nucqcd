@@ -171,3 +171,41 @@ TEST_CASE("numint::cube: Cuba methods need max_eval > 0", "[cuba]") {
   unsigned neval = 0;
   CHECK_THROWS_AS(numint::cube(o, f, lower, upper, result, neval), std::invalid_argument);
 }
+
+// ---- numint::cube with a callable (lambda) --------------------------------------------------------------------------
+TEST_CASE("numint::cube with a lambda gives the same as with an mdfunction", "[numint]") {
+  numint::mdfunction<double, 4> f;
+  f.func = &gauss4;
+  const auto method = GENERATE(numint::IntegrationMethod::Romberg, numint::IntegrationMethod::Adaptive,
+                               numint::IntegrationMethod::Cuhre);
+  numint::IntegrationOptions o{method, 1e-12, 1e-5, 1000, 100000};
+  o.cuba.key = 9;
+  double a = 0., b = 0.;
+  unsigned na = 0, nb = 0;
+  numint::cube(o, f, lower, upper, a, na);
+  numint::cube(o, [](const numint::array<double, 4> &x, double &ret) { gauss4(x, nullptr, ret); }, lower, upper, b, nb);
+  CHECK(a == b);
+  CHECK(na == nb);
+}
+
+TEST_CASE("numint::cube with a capturing lambda, complex and vector results", "[numint]") {
+  const double scale = 3.;  // captured
+  numint::IntegrationOptions o{numint::IntegrationMethod::Adaptive, 1e-12, 1e-6, 1000, 1000000};
+  numint::dcomplex z;
+  unsigned neval = 0;
+  numint::cube(o, [&](const numint::array<double, 4> &x, numint::dcomplex &ret) {
+    double g;
+    gauss4(x, nullptr, g);
+    ret = numint::dcomplex(scale * g, -g);
+  }, lower, upper, z, neval);
+  CHECK_THAT(z.real(), WithinRel(scale * gauss4_exact, 1e-5));
+  CHECK_THAT(z.imag(), WithinRel(-gauss4_exact, 1e-5));
+  numint::vector_d v;
+  numint::cube(o, [&](const numint::array<double, 4> &x, numint::vector_d &ret) {
+    double g;
+    gauss4(x, nullptr, g);
+    ret = numint::vector_d{g, scale * g};
+  }, lower, upper, v, neval, 0);
+  REQUIRE(v.size() == 2);
+  CHECK_THAT(v[1], WithinRel(scale * gauss4_exact, 1e-5));
+}

@@ -1295,6 +1295,15 @@ Do these one at a time, running the full test suite (including `slow`) after eac
     set `CUBACORES=1` when the calls are already spread over processes (`NUCQCD_CORES` > 1). Not measured: which method is
     worth it for the Glauber and Knockout integrands (the benchmark of #61 can be extended), and a Cuba method inside the
     grids is not tested (the cache file name carries the flag 3-6, but not the Cuba parameters).
+    **Callables instead of functor structs (done 2026-11-29, first step):** `numint::cube` also takes any callable
+    `fn(x, ret)` (a lambda), and `numint::make_mdfunction<T,N>(fn)` wraps one for the other routines (`cuhre`, ...); the
+    result is the same as with an `mdfunction` (the callable is wrapped and passed on; `unit_cuba` checks Romberg, Adaptive and Cuhre
+    bit for bit, and a capturing lambda with complex and vector results). The four Cuba wrappers in `numint2Cuba.hpp` share one helper
+    (`cuba_call`, with `std::vector` instead of `new[]`), about 90 lines less. Converted as a demonstration: the two
+    integrands of `GlauberGrid` (`Ftor_tilted`, `WeightNormFtor`; the struct, the `exec` and the `mdf.func`/`mdf.param` lines are gone;
+    the slow tests, which compute the grids from scratch, are unchanged). **Still to do:** the other ~360 `mdfunction` sites
+    (about 6-10 lines each) in `Glauber`, `Knockout`, `DIS`, `GPD_Partons` and the programs, a few files per PR; a functor that is
+    a class with state used in several places can stay a struct.
     **Still to do:** move the direct calls of `progs/neutrinoQE/sdiff_Q2*.cpp`, `progs/2bodymom`, `Knockout/DQEinclusive` (a
     flag 0-4 with another numbering, needs a mapping) onto `numint::cube`.
   - **Part 3 as first written:** other algorithms in the enumeration. The

@@ -94,7 +94,16 @@ private:
   void integrateTilted(int level, int mm, std::vector<double> &ret);
   /*! the FSI factor and the FSI+CT factor (only the latter if onlyCt) of one shell and m for a single particle, from integrateTilted */
   void calcTilted(const int i, const int j, const int k, int level, int mm, bool onlyCt);
-  struct Ftor_tilted; /*!< integrator functor of the coordinates around the momentum */
+  /*! integrand of integrateTilted at (b, z, phi) around the momentum of the particle: the weight and the weight times the CT factor
+   * \param res the two values
+   * \param b distance from the momentum axis
+   * \param z coordinate along the momentum
+   * \param phi azimuth around the momentum, from the unit vector \p u
+   * \param grid the grid
+   * \param level shell
+   * \param mm index in m_j
+   * \param u unit vector of phi = 0 (FastParticle::getTiltedFrame)
+   * \param w unit vector perpendicular to the momentum and to \p u */
   static void klaas_tilted(numint::vector_d &res, double b, double z, double phi, GlauberGrid &grid, int level, int mm, const double u[3], const double w[3]);
 
 
