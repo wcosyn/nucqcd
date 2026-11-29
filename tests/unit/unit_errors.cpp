@@ -76,10 +76,15 @@ TEST_CASE("the integrator option is 1 or 2; 0 (the old rombergerN) was removed",
   CHECK(numint::method_flag(IntegrationMethod::Romberg) == 1);
   CHECK(numint::method_flag(IntegrationMethod::Adaptive) == 2);
   CHECK_THROWS_WITH(integration_method(0), ContainsSubstring("rombergerN"));
-  CHECK_THROWS_AS(integration_method(3), std::invalid_argument);
+  CHECK_THROWS_AS(integration_method(7), std::invalid_argument);
   CHECK(integration_method("romberg") == IntegrationMethod::Romberg);
   CHECK(integration_method("Adaptive") == IntegrationMethod::Adaptive);
   CHECK(integration_method("2") == IntegrationMethod::Adaptive);
+  CHECK(integration_method(3) == IntegrationMethod::Cuhre);
+  CHECK(integration_method(6) == IntegrationMethod::Divonne);
+  CHECK(integration_method("Vegas") == IntegrationMethod::Vegas);
+  CHECK(integration_method("suave") == IntegrationMethod::Suave);
+  CHECK(numint::method_flag(IntegrationMethod::Suave) == 5);
   CHECK_THROWS_AS(integration_method("simpson"), std::invalid_argument);
   CHECK_THROWS_AS(integration_method(""), std::invalid_argument);
 }

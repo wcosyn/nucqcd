@@ -1281,7 +1281,23 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   - **Bug found on the way (part 1):** `progs/RhoTransparency/rhotest.cpp` passed the precision and the integrator to
     `GlauberDecayGridThick` in the wrong order (precision 2, integrator 0, which throws since #69); fixed by swapping
     (the program was not run, it needs a long Glauber computation).
-  - **Part 3 (optional, to decide; the author asked how much work it is):** other algorithms in the enumeration. The
+  - **Part 3, first half (done 2026-11-29):** `IntegrationMethod` has `Cuhre = 3`, `Vegas = 4`, `Suave = 5`, `Divonne = 6`;
+    `IntegrationOptions` has a trailing `CubaOptions cuba` (flags, seed, Cuhre key, the Vegas, Suave and Divonne parameters, the
+    defaults of the Cuba manual except `nnew`); `numint::cube` dispatches to them through `numint::cube_cuba` (`nvec` 1, no state
+    file; returns Cuba's `fail`; `max_eval` must be > 0; the error, `prob` and number of regions come back in an optional
+    `CubaReport`); `integration_method(int/string)` accepts 1-6 and the names. Tests in `unit_cuba` (Cuhre bit-identical to the direct
+    call, all four on a 4D Gaussian, complex and vector results, `max_eval` 0) and `unit_errors`. **Found on the way:** Suave
+    with Cuba's default `nnew` = 1000 and a Mersenne Twister seed gives a result 5 sigma off (5e-3 relative) on a smooth 4D
+    Gaussian while reporting an error of 1e-3 and `prob` = 1 (Cuba's flag for an unreliable estimate); with `nnew` = 5000, what the
+    programs and tests already use, it behaves, so that is the default of `CubaOptions`. **Build:** a library that uses `cube`
+    now needs Cuba's symbols, so the downloaded Cuba is built with `-fPIC` (`scripts/install_cuba.sh` already did; a
+    non-PIC `libcuba.a` elsewhere fails to link into the shared libraries). **Cuba forks `CUBACORES` workers per call**:
+    set `CUBACORES=1` when the calls are already spread over processes (`NUCQCD_CORES` > 1). Not measured: which method is
+    worth it for the Glauber and Knockout integrands (the benchmark of #61 can be extended), and a Cuba method inside the
+    grids is not tested (the cache file name carries the flag 3-6, but not the Cuba parameters).
+    **Still to do:** move the direct calls of `progs/neutrinoQE/sdiff_Q2*.cpp`, `progs/2bodymom`, `Knockout/DQEinclusive` (a
+    flag 0-4 with another numbering, needs a mapping) onto `numint::cube`.
+  - **Part 3 as first written:** other algorithms in the enumeration. The
     library has Cuba's `cuhre`, `vegas`, `suave` and `divonne` (`Integrator/numint/numint2Cuba.hpp`: `void`, with
     `nvec`, `flags`, a seed, algorithm-specific parameters (key, `nnew`/`flatness`, `nstart`/`nincrease`/`nbatch`,
     `key1..3`, `maxpass`, `border`, ..., and a state file), and `nregions`, `neval`, `fail`, the error and `prob` as
@@ -1296,7 +1312,7 @@ Do these one at a time, running the full test suite (including `slow`) after eac
     PR: `DQEinclusive` and the sdiff programs). Open choices: which algorithms are worth offering for the Glauber and
     Knockout integrands (the benchmark program of #61 can be extended to tell), whether the error estimate and `prob`
     should be returned, and the interplay of Cuba's forked workers (`CUBACORES`) with grids that are computed point by
-    point inside loops. Not started.
+    point inside loops. Second half not started.
 
 ## 7. Unbundle Cuba and cubature ✅
 

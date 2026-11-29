@@ -4,6 +4,7 @@
 
 #include <catch2/generators/catch_generators.hpp>
 
+#include <Integrator/numint/cube.hpp>
 #include <Integrator/numint/numint.hpp>
 
 #include <cmath>
@@ -90,4 +91,83 @@ TEST_CASE("Suave on a smooth 4D Gaussian for small and large flatness", "[cuba]"
                 fail, result, err, prob);
   CHECK(fail == 0);
   CHECK_THAT(result, WithinRel(gauss4_exact, 1e-2));
+}
+
+// ---- the Cuba methods through numint::cube -------------------------------------------------------------------------
+namespace {
+void gauss4_z(const numint::array<double, 4> &x, void *, numint::dcomplex &ret) {
+  double g;
+  gauss4(x, nullptr, g);
+  ret = numint::dcomplex(g, 2. * g);
+}
+void gauss4_v(const numint::array<double, 4> &x, void *, numint::vector_d &ret) {
+  double g;
+  gauss4(x, nullptr, g);
+  ret = numint::vector_d{g, -g};
+}
+numint::IntegrationOptions cuba_options(numint::IntegrationMethod method) {
+  numint::IntegrationOptions o{method, 1e-12, 1e-3, 10000, 1000000};
+  o.cuba.seed = 1234;  // Vegas, Suave, Divonne
+  o.cuba.key = 9;      // Cuhre in 4D
+  return o;
+}
+}  // namespace
+
+TEST_CASE("numint::cube: Cuhre gives the direct call of numint::cuhre", "[cuba]") {
+  numint::mdfunction<double, 4> f;
+  f.func = &gauss4;
+  numint::IntegrationOptions o{numint::IntegrationMethod::Cuhre, 1e-12, 1e-8, 1000, 1000000};
+  o.cuba.key = 9;
+  double viacube = 0.;
+  unsigned neval = 0;
+  CHECK(numint::cube(o, f, lower, upper, viacube, neval) == 0);
+  int nregions = 0, n = 0, fail = 0;
+  double direct = 0., err = 0., prob = 0.;
+  numint::cuhre(f, lower, upper, 1, 1e-8, 1e-12, 0, 1000, 1000000, 9, nullptr, nregions, n, fail, direct, err, prob);
+  CHECK(viacube == direct);
+  CHECK(neval == static_cast<unsigned>(n));
+  CHECK_THAT(viacube, WithinRel(gauss4_exact, 1e-7));
+}
+
+TEST_CASE("numint::cube: the four Cuba methods integrate a smooth 4D Gaussian", "[cuba]") {
+  numint::mdfunction<double, 4> f;
+  f.func = &gauss4;
+  const auto method = GENERATE(numint::IntegrationMethod::Cuhre, numint::IntegrationMethod::Vegas,
+                               numint::IntegrationMethod::Suave, numint::IntegrationMethod::Divonne);
+  double result = 0.;
+  unsigned neval = 0;
+  numint::CubaReport<double> report;
+  CHECK(numint::cube_cuba(cuba_options(method), f, lower, upper, result, neval, &report) == 0);
+  CHECK_THAT(result, WithinRel(gauss4_exact, 5e-3));
+  CHECK(neval > 0);
+  CHECK(report.error > 0.);
+  CHECK(report.error < 5e-3 * result);
+}
+
+TEST_CASE("numint::cube: Cuba methods with complex and vector results", "[cuba]") {
+  numint::mdfunction<numint::dcomplex, 4> fz;
+  fz.func = &gauss4_z;
+  numint::mdfunction<numint::vector_d, 4> fv;
+  fv.func = &gauss4_v;
+  const auto method = GENERATE(numint::IntegrationMethod::Cuhre, numint::IntegrationMethod::Suave);
+  numint::dcomplex z;
+  numint::vector_d v;
+  unsigned neval = 0;
+  numint::cube(cuba_options(method), fz, lower, upper, z, neval);
+  CHECK_THAT(z.real(), WithinRel(gauss4_exact, 5e-3));
+  CHECK_THAT(z.imag(), WithinRel(2. * gauss4_exact, 5e-3));
+  numint::cube(cuba_options(method), fv, lower, upper, v, neval, 0);
+  REQUIRE(v.size() == 2);
+  CHECK_THAT(v[0], WithinRel(gauss4_exact, 5e-3));
+  CHECK_THAT(v[1], WithinRel(-gauss4_exact, 5e-3));
+}
+
+TEST_CASE("numint::cube: Cuba methods need max_eval > 0", "[cuba]") {
+  numint::mdfunction<double, 4> f;
+  f.func = &gauss4;
+  auto o = cuba_options(numint::IntegrationMethod::Cuhre);
+  o.max_eval = 0;
+  double result = 0.;
+  unsigned neval = 0;
+  CHECK_THROWS_AS(numint::cube(o, f, lower, upper, result, neval), std::invalid_argument);
 }
