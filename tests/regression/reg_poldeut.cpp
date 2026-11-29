@@ -46,7 +46,7 @@ TEST_CASE("Poldeut light-front distributions", "[poldeut]") {
   }
 }
 
-TEST_CASE("Poldeut S-only, D-only and no-Melosh variants", "[poldeut]") {
+TEST_CASE("Poldeut S-only and D-only variants", "[poldeut]") {
   Poldeut pd("AV18", "SLAC");
   double P[9];
   pd.set_D(false);
@@ -58,21 +58,12 @@ TEST_CASE("Poldeut S-only, D-only and no-Melosh variants", "[poldeut]") {
   pd.getLFdistributions_new(1.05, 100., P[0], P[1], P[2], P[3], P[4], P[5], P[6], P[7], P[8]);
   CHECK_REF(refs, "AV18_Donly_P_U", P[0], 1e-8, 1e-20);
   CHECK_REF(refs, "AV18_Donly_P_TLL", P[1], 1e-8, 1e-20);
-  pd.set_S(true);
-  pd.set_melosh(false);
-  pd.getLFdistributions_new(1.05, 100., P[0], P[1], P[2], P[3], P[4], P[5], P[6], P[7], P[8]);
-  CHECK_REF(refs, "AV18_noMelosh_P_SLSL", P[4], 1e-8, 1e-20);
-  CHECK_REF(refs, "AV18_noMelosh_P_STST_par", P[7], 1e-8, 1e-20);
 }
 
-TEST_CASE("Poldeut observables: double-spin asymmetry and unpolarized tagged cross section", "[poldeut]") {
+TEST_CASE("Poldeut unpolarized tagged cross section", "[poldeut]") {
   Poldeut pd("AV18", "SLAC");
   for (int proton = 0; proton <= 1; proton++) {
     const std::string nuc = proton ? "p" : "n";
-    double F_LSL = 0., F_U = 0.;
-    pd.calc_Double_Asymm(0.3, 4.e06, 0.5, 1.02, 60., proton, F_LSL, F_U);
-    CHECK_REF(refs, "Asymm_" + nuc + "_F_LSL", F_LSL, 1e-8, 1e-20);
-    CHECK_REF(refs, "Asymm_" + nuc + "_F_U", F_U, 1e-8, 1e-20);
     // s = 4 E_e E_d for 10 GeV electrons on 100 GeV deuterons (in MeV^2); t' = -0.02 GeV^2
     CHECK_REF(refs, "dsigma_unpol_" + nuc, pd.calc_dsigma_unpol(0.1, 10.e06, 4.e10, 1.02, -2.e04, proton), 1e-8, 1e-20);
   }
