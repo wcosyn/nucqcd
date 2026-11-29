@@ -13,6 +13,7 @@
 // >  sdiff_Q2QE 0.1 3 500. 200. 1 0 miniboone muon <repo>/share
 
 
+#include "flux_integrator.hpp"
 #include <iostream>
 #include <Tools/Core/RunLog.hpp>
 #include <cstdlib>
@@ -311,25 +312,10 @@ int main(int argc, char *argv[])
   qstr << Q2QE*1.E-06 << "." << pw << "." <<enable_romea << "." <<max_initial_nucl_mom << "." <<min_final_nucl_mom;
   string qst=qstr.str();
   stf+=qst;
-  int nregions,fail,countt;
-  vector<double> err(2,0.);
-  vector<double> prob(2,0.);
-  int nvec=1;
-  double epsrel=1.E-01;
-  double epsabs=1.E-25;
-  int flags=2;
-  int seed=235;
-  int minEval=100;
-  int maxEvalcuba=20000;
-  double xgiven[3]={200.,-1.,500.};
+  // flux integrator: 0 Vegas, 1 Cuhre, 2 Romberg, 3 adaptive, 4 Divonne (flux_integrator.hpp)
+  const numint::IntegrationOptions fluxoptions = flux_integrator_options(fluxintegrator, stf);
   cout << "start integration C" << endl;
-  if(fluxintegrator==0) numint::vegas( mdf, lower,upper,nvec, epsrel,epsabs,flags,seed,minEval, maxEvalcuba,1000, 500, 1000, 0,(stf+"vegas").c_str(),countt,fail,avgcross,err,prob ); 
-  if(fluxintegrator==1) numint::cuhre( mdf, lower,upper,nvec, epsrel,epsabs,flags,minEval, maxEvalcuba,11, (stf+"cuhre").c_str(),nregions,countt,fail,avgcross,err,prob ); 
-  if(fluxintegrator==2) numint::cube_romb(mdf,lower,upper,1.E-25,1.E-01,avgcross,count,0); //1.E-20,1.E-03
-  if(fluxintegrator==3) numint::cube_adaptive(mdf,lower,upper,1.E-25,1.E-03,2E02,2E04,avgcross,count,0);
-  if(fluxintegrator==4) numint::divonne(mdf, lower,upper,nvec, epsrel, epsabs,flags,seed,
-           minEval, maxEvalcuba,7,7,0,5,0,10,0.25,0,3,NULL, 0, 0,
-           (stf+"divonne").c_str(),nregions, countt, fail, avgcross,err,prob );
+  numint::cube(fluxoptions, mdf, lower, upper, avgcross, count, 0);
   
   //factor 2\pi because of integration over muon polar angle
   cout << Q2QE*1.E-6 << " " << avgcrossH[0]*1.E19*2.*PI/neutnorm << " " << avgcrossH[1]*1.E19*2.*PI/aneutnorm << " " 

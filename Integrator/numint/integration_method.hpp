@@ -9,6 +9,8 @@
 #ifndef NUMINT_INTEGRATION_METHOD_HPP
 #define NUMINT_INTEGRATION_METHOD_HPP 1
 
+#include <string>
+
 #include <Integrator/numint/macros.hpp>
 
 OPEN_NUMINT_NAMESPACE
@@ -38,6 +40,7 @@ constexpr int method_flag(IntegrationMethod method) { return static_cast<int>(me
 /*! The algorithm-specific parameters of the Cuba methods of numint::cube (IntegrationMethod::Cuhre, Vegas, Suave,
  * Divonne), with the defaults of the Cuba manual (v4.2) except `nnew`. Not used by Romberg and Adaptive. */
 struct CubaOptions {
+  std::string statefile;   /*!< file for Cuba's checkpoints (all four methods; empty = none) */
   int flags = 0;           /*!< Cuba flags (verbosity level in the lowest two bits, ...; 0 = silent) */
   int seed = 0;            /*!< Vegas, Suave, Divonne: 0 = Sobol quasi-random numbers (reproducible), > 0 = Mersenne Twister with this seed */
   int key = 0;             /*!< Cuhre: cubature rule (0 = default of Cuba for the dimension, or 7, 9, 11, 13 where allowed) */
