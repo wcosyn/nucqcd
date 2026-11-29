@@ -1377,6 +1377,17 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   can use it: the grid classes could count or warn about points whose error is above the request (now only the global `adaptive_stats` warning), and
   `EMQECross` could return it. Tests: error against the true value on the `unit_cuba` integrands, no change of results.
 
+- [ ] **Precision of the Glauber grids for heavy nuclei** (added 2026-11-29; the author remembered that heavier nuclei needed a smaller precision or a higher floor of
+  evaluations, because the phase is a product of many factors). Measured in `docs/integrator_benchmark.md`, Part F (`bin/integrators F`): nothing in the code depends on A
+  (the grid classes use the caller's `prec`, a fixed floor `min_eval` = 2000 and a cap of 2·10⁶/5·10⁶); for a particle **off the z axis in Fe and Pb a requested
+  precision of 1e-3 or 1e-4 leaves errors of 1-10%** (the same wrong value at both), 1e-5 is right, He and C are fine at 1e-3, and along z there is no problem. The thin and the thick grid
+  are equally affected, so it is not only the product of the A-1 factors. A **floor of 2·10⁵ evaluations cured it at every precision** (Fe 5e-8, Pb 8e-6) and was faster than 1e-5. Documented
+  in Doxygen (class description of `AbstractFsiGrid`, "Precision and heavy nuclei", with pointers in the constructors). **Open:** (a) make the floor a parameter of the grid classes
+  (default 2000, so nothing changes), and maybe set it from A or warn when A > 50 and `prec` > 1e-5; (b) the programs: `sdiff_Q2*` use `prec` 1e-4 (carbon, fine), `A_QE_cross`, the `Obstest` programs and
+  `JlabPAC16_calc` use 1e-5 (fine for heavy nuclei), `transp*`, `rhoset` and `transp_uchannel` take it from the command line (check the heavy-nucleus runs of earlier results at 1e-3/1e-4);
+  (c) the same test for the decay grids (rho, pion) and `DistMomDistrGrid`, which were not measured; (d) one angle and one particle only were tested. Changing the default floor would change
+  grids for heavy nuclei at the 1e-2 level: the author's decision.
+
 ## 7. Unbundle Cuba and cubature ✅
 
 This is a build-system change only, and the `unit_cuba` tests verify it.

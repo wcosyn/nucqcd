@@ -85,7 +85,19 @@ enum class GridVariant {
  * 4. Add particles that are knocked out from nucleus with addKnockout() <BR>
  * 5. Interpolate grid for a certain point or print the grid or whatever...
  *   (use getFsiGridFull_interp3() for instance) <BR>
- * 
+ *
+ * \par Precision and heavy nuclei
+ * The grid points are adaptive integrals (numint::cube) with a floor of 2000 and a cap of 2*10^6 (5*10^6 with CT) function evaluations in
+ * these classes, and the requested precision \p prec is only reached if the integrator has sampled the integrand well enough:
+ * it can stop early on a value that is wrong by several percent. Measured with a 1500 MeV proton (the grid compared with the
+ * same grid at 1e-8, `docs/integrator_benchmark.md` Part F): for He and C the phase is good to 1e-4 already at \p prec = 1e-3.
+ * **For a particle off the z axis in a heavy nucleus** (Fe, Pb) \p prec = 1e-3 and 1e-4 leave errors of 3 to 10% (the same wrong value for both, so
+ * asking for 1e-4 does not help), \p prec = 1e-5 gives better than 1e-6; along the z axis there is no problem at any A. **Use \p prec <= 1e-5 for
+ * A larger than about 50** (the programs choose \p prec on the command line or in the code, e.g. `pionestimate` uses 1e-5 for carbon and
+ * 1e-6 for the other nuclei). The thin GlauberGrid multiplies the factors of all nucleons (every shell and m squared), the thick
+ * grids integrate the density once; both show the problem, so it is not only the product of the A-1 factors: the profile function is narrow
+ * compared with the nucleus, which grows as A^(1/3). A higher floor of evaluations cures it too: a floor of 2*10^5 gave
+ * 5e-8 (Fe) and 8e-6 (Pb) at every precision, and was faster than prec = 1e-5; the floor is not a parameter yet (see the ROADMAP).
  * 
  */
 class AbstractFsiGrid{
@@ -95,7 +107,7 @@ public:
    * \param cth_grid gridsize in cos theta
    * \param phi_grid gridsizein phi
    * \param pnucl pointer to an instance of MeanFieldNucleus
-   * \param prec the precision you want in the integrations
+   * \param prec the precision you want in the integrations (for heavy nuclei see "Precision and heavy nuclei" in the class description)
    * \param integrator which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); the integers 1 and 2 convert with nucqcd::integration_method()
    * \param dir string that contains dir with all input, should be the ./share subdir of the project!
    * The grids are cached in dir/grids/, or in $NUCQCD_GRID_DIR if that is set (see GridCache.hpp).
