@@ -109,8 +109,9 @@ void Poldeut::calc_Double_Asymm(double x, double Q2, double y, double alpha_s, d
 //    cout << x_nucl << " " << pi_mu endl;
   NuclStructure nucl(proton,Q2,x_nucl,0,strucname);
   double F1,F2,g1,g1pg2;
-  g1=NuclStructure::getG1_grsv2000(proton,x,Q2);
-  g1pg2=NuclStructure::getG1plusg2_grsv2000(proton,x,Q2);
+  // g1 and g1+g2 of the nucleon at the nucleon x, like F1 and F2 (until 2026-11 they were evaluated at the x of the deuteron)
+  g1=NuclStructure::getG1_grsv2000(proton,x_nucl,Q2);
+  g1pg2=NuclStructure::getG1plusg2_grsv2000(proton,x_nucl,Q2);
 //   cout << g1 << " " << g1pg2 << " " << g1pg2-g1 << endl;
   nucl.getF(F1,F2);
   double gamma_n = sqrt(Q2)*nucqcd::mass_nucleon/(pi_mu_onshell*q_onshell);
