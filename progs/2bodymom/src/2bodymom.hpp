@@ -55,9 +55,7 @@ using namespace nucqcd;
 #endif // SHAREDIR
 
 inline std::string getShareDir(){
-	std::stringstream ss;
-	ss << getenv("HOME") << "/Code/trunk/share" ;
-	return ss.str();
+	return nucqcd::share_dir;
 }
 
 // structs

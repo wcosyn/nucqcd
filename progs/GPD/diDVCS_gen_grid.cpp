@@ -496,7 +496,7 @@ int main(int argc, char *argv[]) {
         //cout << "alpha_s " << alpha_s << endl;
         DiDVCS gimme_xs(pGPDService, pGPDModel, pRunningAlphaStrongModule);
         complex<double> ****CFF_grid = new complex<double> ***[25];
-        ifstream input("/home/wim/gridtest_doubletmin");
+        ifstream input("gridtest_doubletmin");  // in the working directory, as in diDVCS_gen_gridonly
         double dummy,real,imag;
         if(input.is_open()){
             for(int i=0;i<=24;i++){

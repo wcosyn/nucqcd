@@ -74,7 +74,7 @@ Fortran parametrizations against LHAPDF (item below); and the retirement of the 
    `DistMomDistrGrid` (#107) and `OneGlauberGrid`/`GlauberGrid` (#114); `ROMEAGrid` keeps its own loops (0.13 s, not worth it). Open: the missing SRC normalization term on the z axis (at most ~2e-3 for carbon with the production
    correlation grid, quantified in #102; the author left it), and the `Rhogrid.*` caches computed before #105 may contain wrong points (delete them; how many were affected was not measured). The hierarchy dedup is done (#77, #92, #93, #94);
    only the named `printFsi_*_grid` functions are left, low priority.
-3. **Smaller items:** other integration algorithms in `numint::cube` (step 6, optional part 3), the hard-coded absolute paths in some programs (step 6, copy-paste leftovers), the files of 800-900 lines (see the item on long files, step 6; the six over 1000 lines were split 2026-11-28),
+3. **Smaller items:** other integration algorithms in `numint::cube` (step 6, optional part 3), the hard-coded paths left in `fitscript.py` (step 6, copy-paste leftovers), the files of 800-900 lines (see the item on long files, step 6; the six over 1000 lines were split 2026-11-28),
    `SolvePhotonAndParticle1` (134 lines), reporting the Suave bug to the Cuba authors, a format string that gives
    no scenario at all is still accepted (step 6, long functions), `Resonance` stays in the DIS library although
    only the archived class used it.
@@ -1232,11 +1232,16 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   - `CLAUDE.md`: the `gh pr edit` note (the Ubuntu `gh` 2.46 is too old; 2.106 from GitHub's apt repository works).
 
   **Still to do (not comments, or the author's call):**
-  - **Hard-coded absolute paths of the author's machine:** `progs/deepsdis/fitscript.py` (`/home/wim/Code/trunk/bin/...`,
-    `/home/wim/Calculations/Bonus/results/`), `progs/deepsdis/bonus_F2nfit.cpp`, `bonus_F2nfit_allangles.cpp`,
-    `bonus_F2nfit_sys.cpp` (`outdir="/home/wim/Calculations/Bonus/results/parabfits..."`), `progs/onenucl/transp_eli.cpp`
-    (`$HOME/Code/trunk/share`, a code path that does not exist: use `nucqcd::share_dir`); these programs fail or write
-    elsewhere on another machine. Changes behaviour (paths), so separate.
+  - ~~**Hard-coded absolute paths of the author's machine**~~ (done 2026-11-29): `pion` (`/home/wim/Code/share`),
+    `transp_eli` and `progs/2bodymom/src/2bodymom.hpp` (`$HOME/Code/trunk/share`, a path that does not exist) now use
+    `nucqcd::share_dir`; the dead `SHAREDIR` fallbacks in `SCX_test.cpp` and `sampler.cpp` (`/home/ccolle`, `/home/camille`,
+    never used because `2bodymom.hpp` defines it first) are removed; `diDVCS_gen_grid` reads `gridtest_doubletmin` from the
+    working directory like `diDVCS_gen_gridonly` (it was `/home/wim/gridtest_doubletmin`); `bonus_F2nfit`, `_sys` and
+    `_allangles` write to an optional 7th argument, the working directory by default (it was
+    `/home/wim/Calculations/Bonus/results/parabfits...`; the old dated directories are no longer encoded: pass them if needed).
+    **Still open:** `progs/deepsdis/fitscript.py` (Python 2, `/home/wim/Code/trunk/bin/...` and
+    `/home/wim/Calculations/Bonus/results/`); comments and the attic still mention the old paths. Built everything and
+    ran `ctest -LE slow` (146/146) and `pion`; the other programs were compiled, not run (they need data or PARTONS).
   - **Library-wide Doxygen blocks that sit in one class header** (low priority): the `\defgroup DIS` text in
     `DIS/DeuteronCross.hpp` and the `\mainpage`/`\defgroup Glauber` text in `Glauber/AbstractFsiGrid.hpp`.
   - **Not covered by the crawl:** the Fortran files, `progs/attic`, `tests/`, the Python scripts apart from the usage

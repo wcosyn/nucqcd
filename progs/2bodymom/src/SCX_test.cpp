@@ -7,9 +7,6 @@
 #include <Glauber/FastParticle.hpp>
 #include "event.hpp"
 using namespace nucqcd;
-#ifndef SHAREDIR
-#define SHAREDIR "/home/ccolle/Code/share"
-#endif
 
 void testgrid();
 void testgrid_el();
