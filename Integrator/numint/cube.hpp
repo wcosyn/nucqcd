@@ -15,6 +15,22 @@
 
 OPEN_NUMINT_NAMESPACE
 
+/*! Wraps any callable `fn(const numint::array<double,N> &x, T &ret)` (a lambda, for example) in an mdfunction, the
+ * functor type of all numint routines: the function pointer is a small trampoline and the parameter points to \p fn, so
+ * \p fn must outlive the returned functor. This replaces the struct with a static `exec` and the two assignments
+ * `mdf.func`, `mdf.param` that each integrand needed.
+ * \tparam T the result type: double, dcomplex, vector_d or vector_z
+ * \tparam N the number of dimensions
+ * \param fn the callable; it writes the value at \p x into \p ret (a vector result has to be sized by \p fn)
+ */
+template <typename T, unsigned N, typename Fn>
+mdfunction<T,N> make_mdfunction(Fn &fn) {
+  mdfunction<T,N> mdf;
+  mdf.func = [](const numint::array<double,N> &x, void *param, T &ret) { (*static_cast<Fn *>(param))(x, ret); };
+  mdf.param = const_cast<void *>(static_cast<const void *>(&fn));
+  return mdf;
+}
+
 /*! What the Cuba methods report besides the result (see cube_cuba()) */
 template <typename T>
 struct CubaReport {
@@ -132,6 +148,30 @@ int cube(const IntegrationOptions &options, const mdfunction<T,N> &f, const numi
       return cube_cuba(options, f, a, b, result, neval);
   }
   throw std::invalid_argument("numint::cube: unknown integration method");
+}
+
+/*! numint::cube for a callable instead of an mdfunction: `numint::cube(options, [&](const auto &x, double &ret) {...}, a, b,
+ * result, neval)`. T and N come from \p result, \p a and \p b; the callable is `fn(x, ret)` as in make_mdfunction(). The
+ * result is the same as from the form with an mdfunction (the callable is wrapped and passed on). \p dirty and \p compare
+ * only exist for vector results, as there.
+ */
+template <typename Fn, typename T, unsigned N,
+          typename = std::enable_if_t<!std::is_same_v<std::decay_t<Fn>, mdfunction<T,N>> &&
+                                      std::is_invocable_v<Fn &, const numint::array<double,N> &, T &>>>
+int cube(const IntegrationOptions &options, Fn &&fn, const numint::array<double,N> &a, const numint::array<double,N> &b,
+         T &result, unsigned &neval) {
+  auto &callable = fn;
+  return cube(options, make_mdfunction<T,N>(callable), a, b, result, neval);
+}
+
+/*! As the form above, for functions with a vector result (see the forms with an mdfunction) */
+template <typename Fn, typename T, unsigned N,
+          typename = std::enable_if_t<!std::is_same_v<std::decay_t<Fn>, mdfunction<T,N>> &&
+                                      std::is_invocable_v<Fn &, const numint::array<double,N> &, T &>>>
+int cube(const IntegrationOptions &options, Fn &&fn, const numint::array<double,N> &a, const numint::array<double,N> &b,
+         T &result, unsigned &neval, int dirty, typename Convergence<T>::type compare = NULL) {
+  auto &callable = fn;
+  return cube(options, make_mdfunction<T,N>(callable), a, b, result, neval, dirty, compare);
 }
 
 CLOSE_NUMINT_NAMESPACE

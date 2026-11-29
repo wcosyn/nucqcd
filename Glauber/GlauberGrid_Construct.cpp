@@ -321,30 +321,7 @@ double wavefunctionWeight(MeanFieldNucleus *n, int level, int m, double r, doubl
          + power(n->getWave_G(level, r), 2) * n->getYkappacos(level, m, costheta);
 }
 
-// integrand of the weight norm: independent of phi
-struct WeightNormFtor {
-  static void exec(const numint::array<double,2> &x, void *param, numint::vector_d &ret) {
-    WeightNormFtor &p = *static_cast<WeightNormFtor *>(param);
-    ret = numint::vector_d(1, wavefunctionWeight(p.nucleus, p.level, p.mm, x[0], x[1]));
-  }
-  MeanFieldNucleus *nucleus;
-  int level, mm;
-};
 }  // namespace
-
-/*! integrator functor of the coordinates (b, z, phi) around the momentum of the particle */
-struct GlauberGrid::Ftor_tilted {
-  /*! integrandum function: x = (b, z, phi) */
-  static void exec(const numint::array<double,3> &x, void *param, numint::vector_d &ret) {
-    Ftor_tilted &p = *static_cast<Ftor_tilted *>(param);
-    klaas_tilted(ret, x[0], x[1], x[2], *p.grid, p.level, p.mm, p.u, p.w);
-  }
-  GlauberGrid *grid; /*!< the grid */
-  int level; /*!< shell */
-  int mm; /*!< index in m_j */
-  double u[3]; /*!< unit vector of phi = 0 (FastParticle::getTiltedFrame) */
-  double w[3]; /*!< unit vector perpendicular to the momentum and to u */
-};
 
 //integrand in the coordinates (b, z, phi) around the momentum of the particle: the weight times the Jacobian b / r^2 (the weight
 //is per dr dcos(theta) dphi of the lab) and the Gaussian profile; results: without and with the CT factor
@@ -373,15 +350,16 @@ double GlauberGrid::wfNorm(int level, int mm) {
   double &value = wfnorm[level][mm];
   if (value < 0.) {
     // independent of phi, of the hit point and of the particle: a smooth 2D integral, done to high precision once
-    WeightNormFtor f2{getPnucleus(), level, mm};
-    numint::mdfunction < numint::vector_d, 2 > mdf;
-    mdf.func = &WeightNormFtor::exec;
-    mdf.param = &f2;
+    MeanFieldNucleus *nucleus = getPnucleus();
+    // integrand: independent of phi
+    auto weight = [&](const numint::array<double,2> &x, numint::vector_d &ret) {
+      ret = numint::vector_d(1, wavefunctionWeight(nucleus, level, mm, x[0], x[1]));
+    };
     numint::array < double, 2 > lower = { {0., -1.} };
     numint::array < double, 2 > upper = { {getPnucleus()->getRange(), 1.} };
     std::vector<double> ret(1, 0.);
     unsigned count = 0;
-    numint::cube({integrator, 1.E-12, 1.E-8, 2000, 2000000}, mdf, lower, upper, ret, count, 0);
+    numint::cube({integrator, 1.E-12, 1.E-8, 2000, 2000000}, weight, lower, upper, ret, count, 0);
     value = 2. * PI * ret[0];
   }
   return value;
@@ -391,20 +369,18 @@ void GlauberGrid::integrateTilted(int level, int mm, std::vector<double> &ret) {
   const double range = getPnucleus()->getRange();
   FastParticle &part = getParticles()[0];
   ret.assign(2, 0.);
-  Ftor_tilted F;
-  F.grid = this;
-  F.level = level;
-  F.mm = mm;
-  part.getTiltedFrame(F.u, F.w);
+  double u[3], w[3];  // unit vector of phi = 0 (FastParticle::getTiltedFrame) and the one perpendicular to it and to the momentum
+  part.getTiltedFrame(u, w);
   // the particle scatters on the nucleons it still has to pass (z > hitz), or has passed (an incoming one)
   numint::array < double, 3 > lower = { {1.E-06, part.getIncoming() ? -range : part.getHitz(), 0.} };
   numint::array < double, 3 > upper = { {range, part.getIncoming() ? part.getHitz() : range, 2. * PI} };
   unsigned count = 0;
-  numint::mdfunction < numint::vector_d, 3 > mdf;
-  mdf.func = &Ftor_tilted::exec;
-  mdf.param = &F;
+  // integrand: x = (b, z, phi)
+  auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &res) {
+    klaas_tilted(res, x[0], x[1], x[2], *this, level, mm, u, w);
+  };
   if (lower[1] < upper[1])
-    numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, mdf, lower, upper, ret, count, 0);
+    numint::cube({integrator, 1.E-12, prec, 2000, 2000000}, integrand, lower, upper, ret, count, 0);
   evalCount = count;
 }
 

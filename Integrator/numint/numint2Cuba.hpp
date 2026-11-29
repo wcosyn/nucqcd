@@ -25,6 +25,8 @@
 #include <Integrator/numint/typedef.hpp>
 #include <Integrator/numint/numint_tools.hpp>
 
+#include <vector>
+
 #include <Cuba/cuba.h> // include the header with the actual integration declarations
 
 OPEN_NUMINT_NAMESPACE
@@ -156,37 +158,49 @@ struct mdf2cuba<std::vector<T>,N >{
   std::vector<T> ret;
 };
 
+/*! The part that the four Cuba wrappers have in common: wraps \p f for Cuba (unit hypercube, a result of any type T as
+ * `ncomp` doubles), evaluates \p f once to find `ncomp`, calls \p run and converts result, error and probability back.
+ * \param f the functor
+ * \param a lower limits
+ * \param b upper limits
+ * \param result the integral (also evaluated once at \p a to find the number of components)
+ * \param err the error estimate, in the type of the result
+ * \param prob the chi-square probability, in the type of the result
+ * \param run a callable `run(ndim, ncomp, integrand, userdata, result, err, prob)` that calls the Cuba routine with these
+ * arguments (the double arrays have `ncomp` entries)
+ */
+template<typename T, unsigned N, typename Run>
+void cuba_call(const mdfunction<T,N> &f, const numint::array<double,N> &a, const numint::array<double,N> &b,
+               T &result, T &err, T &prob, Run run) {
+  mdf2cuba<T,N> F;
+  F.f = f; // set the integrand
+  F.a = a; // set the lower boundary
+  F.b = b; // set the upper boundary
+
+  FN_EVAL<T,N>(f,a,result);
+  const unsigned ncomp = get_cuba_size(result); // call function once here to find out the size of ncomp, for example complex value gets treated as a two component function
+  F.set_ncomp(ncomp); // this only does something if you passed vector<...> as template T
+
+  std::vector<double> result_t(ncomp), err_t(ncomp), prob_t(ncomp); // error and prob have the same dimensions as result
+
+  run(static_cast<int>(N), static_cast<int>(ncomp), &mdf2cuba<T,N>::exec, static_cast<void*>(&F),
+      result_t.data(), err_t.data(), prob_t.data());
+
+  cuba2numint(ncomp,result_t.data(),result); // convert the multicomponent function back to normal variables like complex ones
+  cuba2numint(ncomp,err_t.data(),err);       // convert the multicomponent error back to the template variables
+  cuba2numint(ncomp,prob_t.data(),prob);     // convert the multicomponent prob back to the template variables
+}
+
 template<typename T, unsigned N>
 void cuhre( const mdfunction<T,N> &f, const numint::array<double, N> &a,
            const numint::array<double,N> &b,int nvec, double epsrel, double epsabs,int flags,
            int minEval, int maxEval,int key, const char* statefile,int &nregions, int &neval, int &fail, T &result, T &err, T &prob ){
-  
-  struct mdf2cuba<T,N> F;
-  F.f = f; // set the integrand
-  F.a = a; // set the lower boundary
-  F.b = b; // set the upper boundary
-  
-  FN_EVAL<T,N>(f,a,result);
-  unsigned ncomp = get_cuba_size(result); // call function once here to find out the size of ncomp, for example complex value gets treated as a two component function
-  F.set_ncomp(ncomp); // this only does something if you passed vector<...> as template T
-  
-  double *result_t = new double[ncomp];
-  double *err_t    = new double[ncomp]; // error has same dimensions as result
-  double *prob_t   = new double[ncomp]; // prob  has same dimensions as result
-  
-  Cuhre(N, ncomp, mdf2cuba<T,N>::exec, &F, nvec,
-        epsrel, epsabs, flags,
-        minEval, maxEval, key, statefile, NULL,
-        &nregions, &neval, &fail, result_t, err_t, prob_t);
-  
-  cuba2numint(ncomp,result_t,result); // convert the multicomponent function back to normal variables like complex ones
-  cuba2numint(ncomp,err_t,err);       // convert the multicomponent error back to the template variables
-  cuba2numint(ncomp,prob_t,prob);     // convert the multicomponent prob back to the template variables
-  delete [] result_t; // after conversion from the *_t arrays we don't need these anymore
-  delete [] err_t;
-  delete [] prob_t;
+  cuba_call(f, a, b, result, err, prob,
+            [&](int ndim, int ncomp, integrand_t integrand, void *userdata, double *r, double *e, double *p) {
+              Cuhre(ndim, ncomp, integrand, userdata, nvec, epsrel, epsabs, flags, minEval, maxEval, key, statefile,
+                    NULL, &nregions, &neval, &fail, r, e, p);
+            });
 }
-
 
 template<typename T, unsigned N>
 void divonne( const mdfunction<T,N> &f, const numint::array<double, N> &a,
@@ -194,95 +208,34 @@ void divonne( const mdfunction<T,N> &f, const numint::array<double, N> &a,
            int minEval, int maxEval,int key1, int key2, int key3, int maxpass, double border, double maxchisq,
            double mindeviation, int ngiven, int ldxgiven,double *xgiven, int nextra, peakfinder_t peakfinder,
            const char* statefile,int &nregions, int &neval, int &fail, T &result,T &err,T &prob ){
-  
-  struct mdf2cuba<T,N> F;
-  F.f = f; // set the integrand
-  F.a = a; // set the lower boundary
-  F.b = b; // set the upper boundary
-  
-  FN_EVAL<T,N>(f,a,result);
-  unsigned ncomp = get_cuba_size(result); // call function once here to find out the size of ncomp, for example complex value gets treated as a two component function
-  F.set_ncomp(ncomp); // this only does something if you passed vector<...> as template T
-  
-  double *result_t = new double[ncomp];
-  double *err_t    = new double[ncomp]; // error has same dimensions as result
-  double *prob_t   = new double[ncomp]; // prob  has same dimensions as result
-  
-  Divonne(N, ncomp, mdf2cuba<T,N>::exec, &F, nvec,
-        epsrel, epsabs, flags,seed,
-        minEval, maxEval, key1, key2, key3, maxpass,border,
-        maxchisq,mindeviation,ngiven,ldxgiven,xgiven,nextra,peakfinder,
-        statefile, NULL, &nregions, &neval, &fail, result_t, err_t, prob_t);
-  
-  cuba2numint(ncomp,result_t,result); // convert the multicomponent function back to normal variables like complex ones
-  cuba2numint(ncomp,err_t,err);       // convert the multicomponent error back to the template variables
-  cuba2numint(ncomp,prob_t,prob);     // convert the multicomponent prob back to the template variables
-  delete [] result_t; // after conversion from the *_t arrays we don't need these anymore
-  delete [] err_t;
-  delete [] prob_t;
+  cuba_call(f, a, b, result, err, prob,
+            [&](int ndim, int ncomp, integrand_t integrand, void *userdata, double *r, double *e, double *p) {
+              Divonne(ndim, ncomp, integrand, userdata, nvec, epsrel, epsabs, flags, seed, minEval, maxEval, key1, key2,
+                      key3, maxpass, border, maxchisq, mindeviation, ngiven, ldxgiven, xgiven, nextra, peakfinder,
+                      statefile, NULL, &nregions, &neval, &fail, r, e, p);
+            });
 }
 
 template<typename T, unsigned N>
 void suave( const mdfunction<T,N> &f, const numint::array<double, N> &a,
            const numint::array<double,N> &b,int nvec, double epsrel, double epsabs,int flags, int seed,
            int minEval, int maxEval,int nnew, int nmin, double flatness, const char* statefile, int &nregions, int &neval, int &fail, T &result,T &err, T &prob ){
-  
-  struct mdf2cuba<T,N> F;
-  F.f = f; // set the integrand
-  F.a = a; // set the lower boundary
-  F.b = b; // set the upper boundary
-  
-  FN_EVAL<T,N>(f,a,result);
-  unsigned ncomp = get_cuba_size(result); // call function once here to find out the size of ncomp, for example complex value gets treated as a two component function
-  F.set_ncomp(ncomp); // this only does something if you passed vector<...> as template T
-  
-  double *result_t = new double[ncomp];
-  double *err_t    = new double[ncomp]; // error has same dimensions as result
-  double *prob_t   = new double[ncomp]; // prob  has same dimensions as result
-  
-  Suave(N, ncomp, mdf2cuba<T,N>::exec, &F, nvec,
-        epsrel, epsabs, flags,seed,
-        minEval, maxEval,nnew, nmin, flatness,
-        statefile,NULL,&nregions, &neval, &fail, result_t, err_t, prob_t);
-  
-  cuba2numint(ncomp,result_t,result); // convert the multicomponent function back to normal variables like complex ones
-  cuba2numint(ncomp,err_t,err);       // convert the multicomponent error back to the template variables
-  cuba2numint(ncomp,prob_t,prob);     // convert the multicomponent prob back to the template variables
-  delete [] result_t; // after conversion from the *_t arrays we don't need these anymore
-  delete [] err_t;
-  delete [] prob_t;
+  cuba_call(f, a, b, result, err, prob,
+            [&](int ndim, int ncomp, integrand_t integrand, void *userdata, double *r, double *e, double *p) {
+              Suave(ndim, ncomp, integrand, userdata, nvec, epsrel, epsabs, flags, seed, minEval, maxEval, nnew, nmin,
+                    flatness, statefile, NULL, &nregions, &neval, &fail, r, e, p);
+            });
 }
 
 template<typename T, unsigned N>
 void vegas( const mdfunction<T,N> &f, const numint::array<double, N> &a,
            const numint::array<double,N> &b,int nvec, double epsrel, double epsabs,int flags, int seed,
            int minEval, int maxEval,int nstart, int nincrease, int nbatch, int gridno,const char* statefile, int &neval, int &fail, T &result,T &err, T &prob ){
-  
-  struct mdf2cuba<T,N> F;
-  F.f = f; // set the integrand
-  F.a = a; // set the lower boundary
-  F.b = b; // set the upper boundary
-  
-  FN_EVAL<T,N>(f,a,result);
-  unsigned ncomp = get_cuba_size(result); // call function once here to find out the size of ncomp, for example complex value gets treated as a two component function
-  F.set_ncomp(ncomp); // this only does something if you passed vector<...> as template T
-  
-  
-  double *result_t = new double[ncomp];
-  double *err_t    = new double[ncomp]; // error has same dimensions as result
-  double *prob_t   = new double[ncomp]; // prob  has same dimensions as result
-  
-  Vegas(N, ncomp, mdf2cuba<T,N>::exec, &F, nvec,
-        epsrel, epsabs, flags,seed,
-        minEval, maxEval, nstart,nincrease,nbatch,gridno,
-        statefile, NULL,&neval, &fail, result_t, err_t, prob_t);
-  
-  cuba2numint(ncomp,result_t,result); // convert the multicomponent function back to normal variables like complex ones
-  cuba2numint(ncomp,err_t,err);       // convert the multicomponent error back to the template variables
-  cuba2numint(ncomp,prob_t,prob);     // convert the multicomponent prob back to the template variables
-  delete [] result_t; // after conversion from the *_t arrays we don't need these anymore
-  delete [] err_t;
-  delete [] prob_t;
+  cuba_call(f, a, b, result, err, prob,
+            [&](int ndim, int ncomp, integrand_t integrand, void *userdata, double *r, double *e, double *p) {
+              Vegas(ndim, ncomp, integrand, userdata, nvec, epsrel, epsabs, flags, seed, minEval, maxEval, nstart,
+                    nincrease, nbatch, gridno, statefile, NULL, &neval, &fail, r, e, p);
+            });
 }
 
 CLOSE_NUMINT_NAMESPACE
