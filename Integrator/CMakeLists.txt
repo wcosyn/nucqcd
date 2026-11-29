@@ -136,7 +136,7 @@ else()
     BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/Cuba-build"
     INSTALL_DIR "${CUBA_INSTALL_DIR}"
     PATCH_COMMAND "${PATCH_EXECUTABLE}" -p1 -i "${PROJECT_SOURCE_DIR}/cmake/patches/cuba-4.2.1-nucqcd.patch"
-    CONFIGURE_COMMAND ${CMAKE_COMMAND} -E env "CFLAGS=-O3 -std=gnu17"
+    CONFIGURE_COMMAND ${CMAKE_COMMAND} -E env "CFLAGS=-O3 -fPIC -std=gnu17"
                       "<SOURCE_DIR>/configure" --prefix=<INSTALL_DIR>
     BUILD_COMMAND make -j1 lib
     INSTALL_COMMAND make -j1 install

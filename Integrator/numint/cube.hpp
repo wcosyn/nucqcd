@@ -1,6 +1,6 @@
 /**
  * @file cube.hpp
- * @brief numint::cube: one call for numint::cube_romb and numint::cube_adaptive, chosen by IntegrationOptions
+ * @brief numint::cube: one call for numint::cube_romb, numint::cube_adaptive and the Cuba methods, chosen by IntegrationOptions
  */
 
 #ifndef NUMINT_CUBE_HPP
@@ -11,13 +11,76 @@
 
 #include <Integrator/numint/integration_method.hpp>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/numint2Cuba.hpp>
 
 OPEN_NUMINT_NAMESPACE
+
+/*! What the Cuba methods report besides the result (see cube_cuba()) */
+template <typename T>
+struct CubaReport {
+  T error;       /*!< Cuba's estimate of the absolute error, in the type of the result */
+  T prob;        /*!< Cuba's chi-square probability: close to 1 means the error estimate is not reliable (Vegas, Suave, Divonne) */
+  int nregions;  /*!< number of subregions (Cuhre, Suave, Divonne; 0 for Vegas) */
+};
+
+/*! The Cuba methods of numint::cube: one call of numint::cuhre, vegas, suave or divonne with the parameters of
+ * IntegrationOptions::cuba, \p nvec = 1 and no state file. The error estimate and the probability that Cuba returns are
+ * passed on in \p report, if given. Cuba forks `CUBACORES` workers per call, see IntegrationMethod.
+ * \param options method (one of the Cuba methods), precisions, min_eval, max_eval (> 0) and the Cuba parameters
+ * \param f the functor to integrate
+ * \param a lower limits
+ * \param b upper limits
+ * \param result the integral value
+ * \param neval value incremented with the number of function evaluations
+ * \param report if not null, filled with the error estimate, `prob` and number of regions of Cuba
+ * \return Cuba's `fail`: 0 when the precision was reached, 1 when max_eval was too small, < 0 for an invalid input
+ * \throw std::invalid_argument for max_eval <= 0 or a method that is not a Cuba method
+ */
+template <typename T, unsigned N>
+int cube_cuba(const IntegrationOptions &options, const mdfunction<T,N> &f, const numint::array<double,N> &a,
+              const numint::array<double,N> &b, T &result, unsigned &neval, CubaReport<T> *report = nullptr) {
+  if (options.max_eval <= 0)
+    throw std::invalid_argument("numint::cube: the Cuba methods need max_eval > 0");
+  const CubaOptions &c = options.cuba;
+  T err, prob;
+  FN_EVAL(f, a, err);  // gives the vectors their size, the Cuba wrappers fill them
+  prob = err;
+  int nregions = 0, n = 0, fail = 0;
+  switch (options.method) {
+    case IntegrationMethod::Cuhre:
+      cuhre(f, a, b, 1, options.epsrel, options.epsabs, c.flags, options.min_eval, options.max_eval, c.key, nullptr,
+            nregions, n, fail, result, err, prob);
+      break;
+    case IntegrationMethod::Vegas:
+      vegas(f, a, b, 1, options.epsrel, options.epsabs, c.flags, c.seed, options.min_eval, options.max_eval, c.nstart,
+            c.nincrease, c.nbatch, c.gridno, nullptr, n, fail, result, err, prob);
+      break;
+    case IntegrationMethod::Suave:
+      suave(f, a, b, 1, options.epsrel, options.epsabs, c.flags, c.seed, options.min_eval, options.max_eval, c.nnew,
+            c.nmin, c.flatness, nullptr, nregions, n, fail, result, err, prob);
+      break;
+    case IntegrationMethod::Divonne:
+      divonne(f, a, b, 1, options.epsrel, options.epsabs, c.flags, c.seed, options.min_eval, options.max_eval, c.key1,
+              c.key2, c.key3, c.maxpass, c.border, c.maxchisq, c.mindeviation, 0, static_cast<int>(N), nullptr, 0,
+              nullptr, nullptr, nregions, n, fail, result, err, prob);
+      break;
+    default:
+      throw std::invalid_argument("numint::cube_cuba: not a Cuba method");
+  }
+  neval += n;
+  if (report) {
+    report->error = err;
+    report->prob = prob;
+    report->nregions = nregions;
+  }
+  return fail;
+}
 
 /*! Integrates \p f over the box [a,b] with the method of \p options: numint::cube_romb for
  * IntegrationMethod::Romberg (epsabs, epsrel), numint::cube_adaptive for IntegrationMethod::Adaptive (epsabs,
  * epsrel, min_eval, max_eval). The routines are called with exactly these arguments, so the result is the same as
- * from calling them directly. This form is for functions with a vector result (vector_d or vector_z), for which the
+ * from calling them directly. For the Cuba methods (IntegrationMethod::Cuhre, Vegas, Suave, Divonne) see cube_cuba();
+ * \p dirty and \p compare are not used by them. This form is for functions with a vector result (vector_d or vector_z), for which the
  * routines have the arguments \p dirty and \p compare; the form for double and dcomplex results is below.
  * \param options method and precisions
  * \param f the functor to integrate
@@ -41,6 +104,11 @@ int cube(const IntegrationOptions &options, const mdfunction<T,N> &f, const numi
     case IntegrationMethod::Adaptive:
       return cube_adaptive(f, a, b, options.epsabs, options.epsrel, options.min_eval, options.max_eval, result, neval,
                            dirty, compare);
+    case IntegrationMethod::Cuhre:
+    case IntegrationMethod::Vegas:
+    case IntegrationMethod::Suave:
+    case IntegrationMethod::Divonne:
+      return cube_cuba(options, f, a, b, result, neval);
   }
   throw std::invalid_argument("numint::cube: unknown integration method");
 }
@@ -57,6 +125,11 @@ int cube(const IntegrationOptions &options, const mdfunction<T,N> &f, const numi
       return cube_romb(f, a, b, options.epsabs, options.epsrel, result, neval);
     case IntegrationMethod::Adaptive:
       return cube_adaptive(f, a, b, options.epsabs, options.epsrel, options.min_eval, options.max_eval, result, neval, 0);
+    case IntegrationMethod::Cuhre:
+    case IntegrationMethod::Vegas:
+    case IntegrationMethod::Suave:
+    case IntegrationMethod::Divonne:
+      return cube_cuba(options, f, a, b, result, neval);
   }
   throw std::invalid_argument("numint::cube: unknown integration method");
 }
