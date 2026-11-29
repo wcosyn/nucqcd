@@ -5,7 +5,9 @@
 #include <Glauber/DistMomDistrGrid.hpp>
 #include <Glauber/FastParticle.hpp>
 #include <Glauber/GlauberDecayGridThick.hpp>
+#include <Glauber/GlauberGrid.hpp>
 #include <Glauber/GlauberGridThick.hpp>
+#include <Glauber/OneGlauberGrid.hpp>
 #include <Glauber/MeanFieldNucleusThick.hpp>
 #include <Tools/Core/Rotation.hpp>
 
@@ -101,4 +103,36 @@ TEST_CASE("Distorted momentum distributions computed by several processes equal 
   }
   REQUIRE(v[0].size() == v[1].size());
   for (size_t i = 0; i < v[0].size(); i++) CHECK(v[0][i] == v[1][i]);
+}
+
+TEST_CASE("Grids computed by several processes equal those of one: OneGlauberGrid and GlauberGrid (thin nucleus)", "[glauber][parallel]") {
+  const std::string dir = nucqcd_test::share_dir();
+  MeanFieldNucleus carbon(MeanFieldNucleus::C, dir);
+  const double pts[][3] = {{0.0, 0.3, 0.}, {0.1, -0.9, 1.}, {0.3, -0.5, 0.4}, {0.5, 0.2, 0.}, {0.6, 1., 0.}, {0.8, 0.9, 2.5}};
+  for (int thin = 0; thin < 2; thin++) {  // 0: OneGlauberGrid along z, 1: GlauberGrid off axis
+    std::vector<std::complex<double> > v[2];
+    for (int run = 0; run < 2; run++) {
+      const std::string cache = fresh_cache(dir, "parallel_thin" + std::to_string(thin) + std::to_string(run));
+      FastParticle proton(0, 0, 1500., thin ? 0.5 : 0., 0., 8., 0., 1., 1., dir);
+      if (thin) {
+        GlauberGrid grid(8, 6, 3, &carbon, 1.E-03, IntegrationMethod::Adaptive, dir);
+        grid.setProcesses(run == 0 ? 1 : 4);
+        grid.addParticle(proton);
+        grid.fillGrids();
+        for (const auto &pt : pts)
+          for (int g = 0; g < 2; g++) v[run].push_back(grid.getFsiGridN_interp3(g, pt[0] * carbon.getRange(), pt[1], pt[2]));
+      }
+      else {
+        OneGlauberGrid grid(8, 6, &carbon, 1.E-03, IntegrationMethod::Adaptive, dir);
+        grid.setProcesses(run == 0 ? 1 : 4);
+        grid.addParticle(proton);
+        grid.fillGrids();
+        for (const auto &pt : pts)
+          for (int g = 0; g < 2; g++) v[run].push_back(grid.getFsiGridN_interp3(g, pt[0] * carbon.getRange(), pt[1], 0.));
+      }
+      remove_cache(cache);
+    }
+    REQUIRE(v[0].size() == v[1].size());
+    for (size_t i = 0; i < v[0].size(); i++) CHECK(v[0][i] == v[1][i]);
+  }
 }

@@ -953,7 +953,9 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   identical byte for byte. So for the pion too the momentum-distribution grids dominate (about 28% cheaper than the rho, 738 s: fewer grid variants), and #107 speeds them up. One integral of the pion grid stopped at `maxEval` with a huge estimated relative error (10^4, a near-zero integral; not investigated).
   **The other grids measured (2026-11-28), one proton along z, carbon, `cube_adaptive` 1e-3, cold cache:** `OneGlauberGrid(120, 36)` (what `EMQECross` and `EMQEHadronCurrent` build, one per 10 MeV bin of the proton momentum) **5.0-5.8 s** (p = 600-3000 MeV);
   `ROMEAGrid(120, 36, 5)` (`WeakQEHadronCurrent`, neutrino) **0.13 s**; the thin `GlauberGrid` is not used by any library or program code (tests only; 0.5 s for 4 x 4 x 3 since #103). So only `OneGlauberGrid` is worth parallelizing, and only for scans over many
-  proton momenta (a scan with 100 momentum bins is ~9 minutes of grid filling, ~2.5 minutes with 4 processes by the factor of the other grids); not done.
+  proton momenta (a scan with 100 momentum bins is ~9 minutes of grid filling). **Done 2026-11-28:** the loops of `GlauberGrid` (which `OneGlauberGrid` inherits; `constructAllGrids`/`constructCtGrid` were two near-copies, now one `constructGrids` in slices of constant r with
+  `run_forked`, as for the thick grids) fill the points with up to `NUCQCD_CORES` processes: `OneGlauberGrid(120, 36)` at p = 1500 MeV **5.0 s -> 1.6 s with 4 processes (3.1x), 1.0 s with 12 (5x)**; the cache files of 1, 4 and 12 processes are identical byte for byte to those of the code before.
+  Tests: a case in `reg_glauber_parallel` (`OneGlauberGrid` along z and the thin `GlauberGrid` off axis). `ROMEAGrid` keeps its own loops (0.13 s, not converted).
 - [x] **Remove the integrators `rombergerN` and `cube_romb`?** (`rombergerN` removed 2026-11-25, #82; `cube_romb` stays) (added 2026-11-23). The author
   remembers the adaptive integrators doing better, especially for multidimensional integrands with
   non-trivial boundaries or cuts inside the integrand. **Benchmark done 2026-11-23

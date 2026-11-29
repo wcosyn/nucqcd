@@ -11,6 +11,7 @@
 #include <cstdarg>
 
 #include <Glauber/AbstractFsiCTGrid.hpp>
+#include <Tools/Core/ForkPool.hpp>
 #include <Tools/Core/Grid3D.hpp>
 #include <vector>
 #include <Integrator/numint/numint.hpp>
@@ -69,6 +70,10 @@ public:
    * of the z integral and the profile function a Gaussian in b, as for GlauberThickGridCommon::integrateTilted. */
   void setUseTiltedFrame(bool use) {useTiltedFrame = use;}
   bool getUseTiltedFrame() const {return useTiltedFrame;} /*!< see setUseTiltedFrame */
+  /*! the number of processes that compute the grid points (default: NUCQCD_CORES from the environment, else 4): the points of a slice of
+   * constant r are dealt out to forked worker processes (nucqcd::run_forked); the grid is the same as with one process (also for OneGlauberGrid) */
+  void setProcesses(int n) {processes = n < 1 ? 1 : n;}
+  int getProcesses() const {return processes;} /*!< see setProcesses */
   unsigned getEvalCount() const {return evalCount;} /*!< number of integrand evaluations of the last tilted integration (diagnostics) */
   
 protected:
@@ -77,6 +82,7 @@ protected:
     
   
 private:
+  int processes = default_processes(); /*!< see setProcesses */
   bool useTiltedFrame = true; /*!< see setUseTiltedFrame */
   unsigned evalCount = 0; /*!< see getEvalCount */
   /*! the integral of the weight (squared radial wave functions times the angular part) over the whole nucleus for a shell and m,
@@ -97,6 +103,18 @@ private:
   virtual void setFilenames(std::string dir);  
 
   
+  /*! the loop over the grid points of constructAllGrids and constructCtGrid \param ctOnly only the fsi+ct grids */
+  void constructGrids(bool ctOnly);
+  /*! set the hit point to the grid point i, j, k (members and hit coordinates of the particles) \param i,j,k grid indices in r, cos theta, phi */
+  void setHitPoint(int i, int j, int k);
+  /*! fill the last "shell" of the arrays with the product of the factors of all nucleons at the grid point
+   * \param ctOnly only the fsi+ct array \param i,j,k grid indices in r, cos theta, phi */
+  void productOfShells(bool ctOnly, int i, int j, int k);
+  /*! copy the values of the shells (not their product) at a grid point to out and back
+   * \param ctOnly only the fsi+ct array \param i,j,k grid indices in r, cos theta, phi \param out the values (pairs of doubles: real and imaginary part) */
+  void packPoint(bool ctOnly, int i, int j, int k, double *out) const;
+  /*! see packPoint \param ctOnly only the fsi+ct array \param i,j,k grid indices \param in the values */
+  void unpackPoint(bool ctOnly, int i, int j, int k, const double *in);
   virtual void constructAllGrids(); /*!< construct both the fsi and the fsi+ct grids */
   virtual void constructCtGrid();  /*!< construct only the fsi+ct grids */
   /*! calculates the glauberphases for one gridpoint (both FSI and FSI+CT)
