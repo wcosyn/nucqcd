@@ -74,7 +74,7 @@ Fortran parametrizations against LHAPDF (item below); and the retirement of the 
    `DistMomDistrGrid` (#107) and `OneGlauberGrid`/`GlauberGrid` (#114); `ROMEAGrid` keeps its own loops (0.13 s, not worth it). Open: the missing SRC normalization term on the z axis (at most ~2e-3 for carbon with the production
    correlation grid, quantified in #102; the author left it), and the `Rhogrid.*` caches computed before #105 may contain wrong points (delete them; how many were affected was not measured). The hierarchy dedup is done (#77, #92, #93, #94);
    only the named `printFsi_*_grid` functions are left, low priority.
-3. **Smaller items:** ~~other integration algorithms in `numint::cube`~~ (done, #118, #121; open: which method is worth it for the Glauber and Knockout integrands, a benchmark question), the hard-coded paths left in `fitscript.py` (step 6, copy-paste leftovers), the files of 800-900 lines (see the item on long files, step 6; the six over 1000 lines were split 2026-11-28),
+3. **Smaller items:** ~~other integration algorithms in `numint::cube`~~ (done, #118, #121; benchmarked: `cube_adaptive` stays, Divonne a candidate for the A(e,e'p) amplitude, see Part D of `docs/integrator_benchmark.md`), the hard-coded paths left in `fitscript.py` (step 6, copy-paste leftovers), the files of 800-900 lines (see the item on long files, step 6; the six over 1000 lines were split 2026-11-28),
    `SolvePhotonAndParticle1` (134 lines), reporting the Suave bug to the Cuba authors, a format string that gives
    no scenario at all is still accepted (step 6, long functions), `Resonance` stays in the DIS library although
    only the archived class used it.
@@ -1330,6 +1330,10 @@ Do these one at a time, running the full test suite (including `slow`) after eac
     integral takes more than 10 minutes), the SCX and SEL modes of `2bodymom_new`, and `SCX_test_new` (its `main` does not call the function with the Suave call). **Nothing live
     is left** in `Knockout/DQEinclusive*` (its Cuba cases are commented out); `progs/benchmark/integrators.cpp` keeps its direct `cuhre` call on purpose.
     Note: `bin/2bodymom` is the archived program of `progs/attic/camille` (same executable name as the live `2bodymom_new`).
+    **Benchmark of the Cuba methods (done 2026-11-29, `docs/integrator_benchmark.md`, Part D, `bin/integrators D` and `E`):** `cube_adaptive` stays the
+    default for the Glauber grids (faster and more accurate than Cuhre at 1e-3, about equal at 1e-5); Divonne is the most accurate method
+    on step, kink and peak and about 3x faster than `cube_adaptive` on the A(e,e'p) amplitude at 1e-3 (a candidate, would change values at the 1e-6 level:
+    the author decides; not switched); Vegas has an error floor of 1e-5 to 1e-4 and Suave is unreliable (error of 6e-3 reported as converged), not recommended.
   - **Part 3 as first written:** other algorithms in the enumeration. The
     library has Cuba's `cuhre`, `vegas`, `suave` and `divonne` (`Integrator/numint/numint2Cuba.hpp`: `void`, with
     `nvec`, `flags`, a seed, algorithm-specific parameters (key, `nnew`/`flatness`, `nstart`/`nincrease`/`nbatch`,

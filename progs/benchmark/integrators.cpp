@@ -10,10 +10,11 @@
 //          2 = cube_adaptive): Glauber grid points (GlauberGridThick) for a proton along z and off axis,
 //          and the plane-wave A(e,e'p) cross section (EMQECross). Reference: cube_adaptive at 1e-6 (1e-8
 //          took hours for one grid). Every run has a time limit (60 s in part A, 600 s in part B).
-// Usage: integrators [parts] with parts any of A, B, C (default AB; C: the evaluation cap of the A(e,e'p)
-// cross section, see part_c). Cuba runs with CUBACORES=0, i.e. without worker processes
+// Usage: integrators [parts] with parts any of A, B, C, D (default AB; C: the evaluation cap of the A(e,e'p)
+// cross section, see part_c; D: Part A for Vegas, Suave, Divonne and Part B for Cuhre, Vegas, Suave, Divonne, through numint::cube; E: cube_adaptive in Part B again, with the code of the day). Cuba runs with CUBACORES=0, i.e. without worker processes
 // (set CUBACORES to compare timings with more cores). Grids are computed in empty temporary directories (NUCQCD_GRID_DIR), never read
 // from a cache.
+#include <Integrator/numint/cube.hpp>
 #include <Integrator/numint/numint.hpp>
 #include <Tools/Core/Utilfunctions.hpp>
 #include <progs/attic/rombergerN.hpp>  // the archived routine, method 0 of the benchmark
@@ -171,11 +172,19 @@ Result run(int method, double prec) {
       g_count = nev;  // as counted by Cuba (its own count, in case it evaluates in worker processes)
       break;
     }
+    default: {  // Vegas, Suave, Divonne through numint::cube_cuba: Cuba's defaults, Sobol numbers (seed 0), no minimum of evaluations
+      numint::IntegrationOptions options{static_cast<numint::IntegrationMethod>(method), 1e-12, prec, 0, 20000000};
+      numint::CubaReport<double> report;
+      flag = numint::cube_cuba(options, mdf, lo, hi, value, neval, &report);
+      g_count = neval;
+      break;
+    }
   }
   return {value, g_count, seconds_since(t0), flag};
 }
 
-const char *method_name[] = {"rombergerN", "cube_romb", "cube_adaptive", "Cuhre"};
+// index = method number of run(); from 1 on also the value of numint::IntegrationMethod (the `integrator` of the classes)
+const char *method_name[] = {"rombergerN", "cube_romb", "cube_adaptive", "Cuhre", "Vegas", "Suave", "Divonne"};
 
 // cube_romb has no limit on the number of evaluations (up to 12 halvings per dimension), so every run
 // is done in a child process that is killed after a time limit
@@ -199,14 +208,14 @@ bool run_limited(int method, double prec, Result &r) {
   return n == sizeof r && WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
-void part_a() {
+void part_a(const std::vector<int> &methods) {
   std::printf("# Part A: test integrands on [0,1]^3 (rel.err = |value/exact - 1|)\n");
   std::printf("# flag: return code of cube_romb/cube_adaptive or Cuba's fail (0 = converged; rombergerN reports nothing)\n");
   std::printf("# %-28s %-14s %8s %12s %12s %10s %5s\n", "integrand", "method", "req.prec", "rel.err", "evaluations", "time [s]", "flag");
   for (const Integrand &in : integrands()) {
     g_current = &in;
     for (double prec : {1e-3, 1e-5, 1e-7})
-      for (int m = 0; m < 4; ++m) {
+      for (int m : methods) {
         Result r;
         if (run_limited(m, prec, r))
           std::printf("  %-28s %-14s %8.0e %12.3e %12ld %10.3f %5d\n", in.name.c_str(), method_name[m], prec,
@@ -268,7 +277,7 @@ bool limited(const std::function<std::vector<double>()> &f, std::vector<double> 
 
 const double kRefPrec = 1e-6;  // reference: cube_adaptive at this precision
 
-void part_b() {
+void part_b(const std::vector<int> &methods) {
   const std::string share = nucqcd::share_dir;
   const double pts[][3] = {{0.5, -0.8, 0.4}, {2., 0., 3.}, {4., 0.9, 1.}, {1., 0.5, 5.5}};
   std::printf("\n# Part B1: Glauber grid (carbon, 12x6x3 grid, 1500 MeV proton): max rel. deviation of 4 grid points\n");
@@ -300,7 +309,7 @@ void part_b() {
     }
     std::printf("  %-14s %-14s %8.0e %12s %10.2f   (reference)\n", label, method_name[2], kRefPrec, "-", ref.back());
     for (double prec : {1e-3, 1e-5})
-      for (int integrator : {1, 2}) {
+      for (int integrator : methods) {
         if (!limited(grid_values(integrator, prec), vals)) {
           std::printf("  %-14s %-14s %8.0e %12s %10s\n", label, method_name[integrator], prec, "timeout", (">" + std::to_string(kTimeLimitB)).c_str());
         } else {
@@ -335,7 +344,7 @@ void part_b() {
     }
     std::printf("  %-6d %-14s %8.0e %12s %10.3f   (reference)\n", shell, method_name[2], kRefPrec, "-", ref.back());
     for (double prec : {1e-3, 1e-5})
-      for (int integrator : {1, 2}) {
+      for (int integrator : methods) {
         if (!limited(cross(integrator, prec), v))
           std::printf("  %-6d %-14s %8.0e %12s %10s\n", shell, method_name[integrator], prec, "timeout", (">" + std::to_string(kTimeLimitB)).c_str());
         else
@@ -374,12 +383,21 @@ void part_c() {
 }  // namespace
 
 int main(int argc, char *argv[]) {
-  nucqcd::RunLog runlog(argc, argv, {"parts (any of A, B, C)"});
+  nucqcd::RunLog runlog(argc, argv, {"parts (any of A, B, C, D, E)"});
   setenv("CUBACORES", "0", 0);  // Cuba evaluates in this process (no workers), for comparable timings
   gsl_set_error_handler_off();
   const std::string parts = argc > 1 ? argv[1] : "AB";  // C on request
-  if (parts.find('A') != std::string::npos) part_a();
-  if (parts.find('B') != std::string::npos) part_b();
+  if (parts.find('A') != std::string::npos) part_a({0, 1, 2, 3});
+  if (parts.find('B') != std::string::npos) part_b({1, 2});
   if (parts.find('C') != std::string::npos) part_c();
+  if (parts.find('E') != std::string::npos) {  // cube_adaptive on the real integrands at the requested precisions, with the code of the day, for Part D
+    std::printf("\n# Part E: cube_adaptive at the requested precisions of Part D\n");
+    part_b({2});
+  }
+  if (parts.find('D') != std::string::npos) {  // the Cuba methods (2026-11-29): Part A for Vegas, Suave, Divonne, Part B for all four
+    std::printf("\n# Part D: the Cuba methods\n");
+    part_a({4, 5, 6});
+    part_b({3, 4, 5, 6});
+  }
   return 0;
 }

@@ -128,3 +128,69 @@ The programs mostly pass 2·10⁴ (`progs/onenucl`, `progs/Obstest`), i.e. 1e-5 
    it changes results of integrands with steps by 1e-6 to 1e-2; `-DCUBATURE_LEGACY_SPLIT=yes` selects the 2010 rule and reproduces the old results bit for bit). `pcubature` could be considered for smooth integrands.
 
 Bugs found: `cube_romb` 32-bit overflow beyond 10 refinement levels in 3D (#60).
+
+## Part D: the other Cuba methods (2026-11-29)
+
+After `numint::cube` got Cuhre, Vegas, Suave and Divonne (#118) the same benchmark was run for them
+(`bin/integrators D`; `E` repeats `cube_adaptive` on the real integrands with the code of the day). Cuba's
+defaults (`CubaOptions`; Sobol numbers for Vegas, Suave and Divonne, so the runs are reproducible),
+`CUBACORES=0`. **Times of Part B are not comparable with the table above**: since then the off-axis grids use
+the frame of the particle (#97) and the grid points are filled by four processes (`NUCQCD_CORES`, #104); all
+methods of Part D and E ran under the same conditions. Deviations are from `cube_adaptive` at 1e-6, as before.
+
+### Test integrands (Part A; relative error, evaluations; `maxEval` 2·10⁷, "cap": stopped there, flag 1)
+
+| Integrand | Prec | Vegas | Suave | Divonne |
+|---|---|---|---|---|
+| smooth exp(−r²) | 1e-5 | 8e-7 (7·10⁵) | 7e-5 (2·10⁶) | 8e-9 (1.6·10⁵) |
+| step: inside the unit sphere | 1e-3 | 8e-5 (4.5·10⁵) | 4.5e-4 (10⁵) | 4.2e-4 (4.7·10⁴) |
+| | 1e-5 | 5e-5 (cap) | **7.8e-3 (cap)** | 7.3e-6 (1.2·10⁶) |
+| | 1e-7 | 5e-5 (cap) | **7.8e-3 (cap)** | **1.9e-3 (cap)** |
+| kink: (1−r²) inside the sphere | 1e-5 | 2.5e-6 (cap) | 9.6e-4 (7·10⁶) | 1.4e-6 (3.6·10⁵) |
+| narrow peak (σ = 0.02) | 1e-3 | 3e-4 (1.4·10⁵) | **6.1e-3 (flag 0)** | 3.3e-5 (2.6·10⁴) |
+| | 1e-5 | 1.2e-5 (cap) | **6.8e-3 (cap)** | 1.2e-7 (1.2·10⁶) |
+| Glauber-like, Woods-Saxon with a cut | 1e-5 | 2.2e-6 (cap) | 3e-5 (cap) | 2.6e-6 (6·10⁵) |
+
+- **Divonne** is the best of the three, and on the step, kink and peak better than `cube_adaptive` (which stalls
+  at 1.5e-3 on the step and 2e-5 on the kink) at 1e-5 with about 10⁶ evaluations. At the tightest request (1e-7) it
+  does not converge (Cuba's `fail` = number of regions that did not), and the step is then *worse* (1.9e-3) than
+  at 1e-5: more evaluations did not help, its error estimate is not reliable there.
+- **Vegas** has an error floor of 1e-5 to 1e-4 whatever is requested: from 1e-5 on it runs to the cap (0.5 s) and reports
+  `fail` = 1. Fine for 1e-3.
+- **Suave is not reliable**: on the peak it reports convergence (flag 0) at 1e-3 with an error of 6.1e-3, and the step stays at
+  7.8e-3 even at the cap.
+
+### Real integrands (Part B)
+
+Glauber grid, carbon 12×6×3, 1500 MeV proton: deviation (time) from `cube_adaptive` at 1e-6 (22.8 s along z, 50.9 s at θ = 0.5 rad):
+
+| Proton | Prec | `cube_adaptive` | Cuhre | Divonne | Vegas | Suave |
+|---|---|---|---|---|---|---|
+| along z | 1e-3 | 6e-5 (0.14 s) | 1e-3 (0.26 s) | 9e-5 (1.7 s) | 1e-4 (3.3 s) | > 600 s |
+| | 1e-5 | 3e-7 (4.2 s) | 1.2e-5 (1.7 s) | 3.6e-6 (15 s) | 2.8e-5 (31 s) | > 600 s |
+| θ = 0.5 rad | 1e-3 | 7e-5 (0.7 s) | 6e-4 (1.3 s) | 4.9e-5 (5.4 s) | 1.3e-4 (32 s) | > 600 s |
+| | 1e-5 | 1.2e-5 (31 s) | 1.4e-5 (24 s) | 3e-7 (67 s) | 3.1e-5 (63 s) | > 600 s |
+
+A(e,e'p) plane-wave cross section (carbon, Q² = 1.8 GeV², p_m ≈ 150 MeV/c; the reference and `cube_adaptive` both run to the
+evaluation cap, so they agree exactly): deviation (time), shell 0 / shell 1, at 1e-3: Cuhre 6e-7 / 2e-7 (2.8 s / 7.9 s, the
+reference takes 2.6 s / 7.7 s), **Divonne 1.3e-6 / 1.5e-6 (0.9 s / 3.1 s)**, Vegas 2.4e-5 / 2.3e-5 (2.9 s / 8.3 s), Suave 2.8e-3 / 6e-5
+(4.8 s / 12 s). At 1e-5 the numbers are the same for Cuhre and Vegas (they stop at the cap), Divonne gets 3.7e-7 / 4.6e-5
+(3.7 s / 7.9 s: slower and, for shell 1, less accurate than at 1e-3) and Suave 1.1e-5 / 2.1e-4.
+
+### Conclusions
+
+1. **No reason to replace `cube_adaptive` as the default for the Glauber grids**: it is faster and more accurate than
+   Cuhre at 1e-3 (0.14 s against 0.26 s, 6e-5 against 1e-3 along z) and about equal at 1e-5 (Cuhre is faster along z, 1.7 s
+   against 4.2 s, but less accurate, 1.2e-5 against 3e-7; at θ = 0.5 rad the two are the same within the noise).
+   Divonne, Vegas and Suave are slower on the grids, Suave by more than two orders of magnitude.
+2. **Divonne is worth trying where the integrand has cuts or the cross section is wanted at modest precision**: about
+   3× faster than `cube_adaptive` on the A(e,e'p) amplitude at 1e-3 (same accuracy, 1e-6), and clearly the most accurate method
+   on the step, kink and peak at 1e-5. Its results at the tightest requests should not be trusted blindly (see above).
+   This would change values at the 1e-6 level for the cross section and needs the author's decision; nothing was switched.
+3. **Vegas and Suave are not recommended**: the Monte Carlo error cannot be driven below 1e-5 to 1e-4 and Suave's estimate is
+   unreliable. They remain available in `numint::cube` for completeness.
+4. The grid and cross-section classes call `numint::cube` and so drop Cuba's `fail`, error estimate and `prob` (only
+   `numint::cube_cuba` returns them, in a `CubaReport`): the same caveat as for `cube_adaptive` (conclusion 5 above). Using a
+   Cuba method in production therefore needs the report to be checked, at least for Suave and Divonne.
+5. Limits of this benchmark: two real integrands, one nucleus, deviations against a `cube_adaptive` reference (good to ~1e-7
+   along z, limited by the evaluation cap off axis), one run per entry.
