@@ -198,7 +198,7 @@ void InclusiveCross::calc_F2DincFSI(double &fsi1, double &fsi2, double Q2,double
 
 void InclusiveCross::FSI_int(numint::vector_d & result, double prnorm, double costheta, double qt, 
 		      double qphi, InclusiveCross& cross, double Q2, double x, double thetapol, 
-		      size_t itt, size_t it2=0){
+		      size_t itt, size_t it2){
 			
   result=numint::vector_d(2,0.);
   if(prnorm<1.E-03||qt<1.E-03) { result[0]=result[1]=0.; return;}
@@ -320,7 +320,7 @@ void InclusiveCross::calc_AzzincFSI(double &Azz1, double &Azz2, double &fsi1, do
 }
 
 void InclusiveCross::AzzFSI_int(numint::vector_d & result, double prnorm, double costheta, double qt, 
-		      double qphi, InclusiveCross& cross, double Q2, double x, double thetapol, size_t itt, size_t it2=0){
+		      double qphi, InclusiveCross& cross, double Q2, double x, double thetapol, size_t itt, size_t it2){
 			
   result=numint::vector_d(4,0.);
   if(prnorm<1.E-03||qt<1.E-03) { result[0]=result[1]=result[2]=result[3]=0.; return;}

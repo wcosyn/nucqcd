@@ -47,9 +47,7 @@ void InclusiveCross::FSI_int_Gauss(numint::vector_d & result, double mass, doubl
 		      std::vector<double> & centrals, std::vector<double> & widths){
 
   cross.setResonance(itt,mass);
-  // Written before the split of the file as FSI_int(result,...,x,itt,it2) and compiled with the default argument it2=0 of the definition of FSI_int,
-  // i.e. as a call with thetapol=itt, itt=it2 and it2=0 (here it2 is 0: always resonance 0). Kept as it was (the ROADMAP item on this).
-  FSI_int(result,prnorm,costheta,qt,qphi,cross,Q2,x,itt,it2,0);
+  FSI_int(result,prnorm,costheta,qt,qphi,cross,Q2,x,0.,itt,it2);  //thetapol is not used by FSI_int (until 2026-11 the call lacked it: see the ROADMAP)
   double coef=exp(-(mass-centrals[itt])*(mass-centrals[itt])/(2.*widths[itt]*widths[itt]))/(widths[itt]*sqrt(2.*PI));
   result[0]*=coef;
   result[1]*=coef;
@@ -150,9 +148,7 @@ void InclusiveCross::FSI_int_uniform(numint::vector_d & result, double mass, dou
 		      std::vector<double> & centrals, std::vector<double> & widths){
 
   cross.setResonance(itt,mass);
-  // Written before the split of the file as FSI_int(result,...,x,itt,it2) and compiled with the default argument it2=0 of the definition of FSI_int,
-  // i.e. as a call with thetapol=itt, itt=it2 and it2=0 (here it2 is 0: always resonance 0). Kept as it was (the ROADMAP item on this).
-  FSI_int(result,prnorm,costheta,qt,qphi,cross,Q2,x,itt,it2,0);
+  FSI_int(result,prnorm,costheta,qt,qphi,cross,Q2,x,0.,itt,it2);  //thetapol is not used by FSI_int (until 2026-11 the call lacked it: see the ROADMAP)
   double coef=1./(2.*widths[itt]);
   result[0]*=coef;
   result[1]*=coef;
@@ -256,9 +252,7 @@ void InclusiveCross::AzzFSI_int_uniform(numint::vector_d & result, double mass, 
 		      std::vector<double> & centrals, std::vector<double> & widths){
 
   cross.setResonance(itt,mass);
-  // As in FSI_int_Gauss above: before the split of the file the default argument it2=0 of the definition of AzzFSI_int made this a call with
-  // thetapol=itt (a resonance index used as the polarization angle!), itt=it2 (0 here) and it2=0. Kept as it was (see the ROADMAP).
-  AzzFSI_int(result,prnorm,costheta,qt,qphi,cross,Q2,x,itt,it2,0);
+  AzzFSI_int(result,prnorm,costheta,qt,qphi,cross,Q2,x,0.,itt,it2);  //as the _off variants: thetapol = 0 (until 2026-11 the call lacked it: a resonance index was used as the angle, see the ROADMAP)
   double coef=1./(2.*widths[itt]);
   result[0]*=coef;
   result[1]*=coef;
