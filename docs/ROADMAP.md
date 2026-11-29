@@ -1310,9 +1310,9 @@ Do these one at a time, running the full test suite (including `slow`) after eac
     the `# ` lines) are bit-identical for `wftest`, `Azzuniform`, `disincGauss`, `disuniform` (`InclusiveCross`), `b1_calc`, `b1_calc_comp`,
     `momdistr`, `transp`, `ddiff` (7352 lines, Cuhre flux integrator, so also the shared Cuba wrapper helper), `DQEinc` with and without
     the principal-value integration (`DQEinclusive`, `DQEinclusive_PV`), `conv_V_test` (`Deut_Conv_GPD_V`), `diDVCS` (`DiDVCS`), `two_vector_N` (`TwoVector_Nucl`),
-    `pionT_calc12` (`PionTCross`), `pionestimate` (15633 lines) and, on the first lines before the time limit, `neutestfixEin` and `EMT_deut`
+    `pionT_calc12` (`PionTCross`), `pionestimate` (15633 lines), `two_vector_D` (`TwoVector_Deut`, `Deut_Conv_GPD_T`, `GPD_T_Nucl_grid`; 15 values before the time limit) and, on the first lines before the time limit, `neutestfixEin` and `EMT_deut`
     (PARTONS log lines with time stamps and the grid-cache messages removed before comparing). **Not compared by running:** `RhoTCross`
-    (`rhoset`), `Deut_Conv_EMTLF` beyond the first lines, `Deut_Conv_GPD_T`, `TwoVector_Deut`, `GPD_T_Nucl_grid`, `sdiff_Q2*`,
+    (`rhoset`), `Deut_Conv_EMTLF` beyond the first lines, `sdiff_Q2*`,
     `2bodymom`, `transp_uchannel`, `transp_jlab12`. Old functor members that were never set (read uninitialised before) now get 0: `thetapol`
     in `FSI_PV` and the plain `InclusiveCross` integrands, `cur_it2`, and `spinin`/`spinout` of `DiDVCS` (commented-out use only);
     the callees do not use them. **Left as they are:** the GSL-style one-dimensional functors (`Ftor_PV`, `Ftor_PVfirst`, `Ftor_CFF`),
