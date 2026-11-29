@@ -379,9 +379,11 @@ one commit per bug; no `[known-bug]` tests remain.
   `x_nucl` = 0.153, so g1 was taken at twice the argument. Now `x_nucl`. **Physics value change** (the author asked for it): F_LSL at that point, proton +0.0757 -> +0.1141 (+51%), neutron
   -0.0077 -> -0.0348 (the neutron g1 changes sign near x = 0.5); F_U does not change. `progs/poldeut/poldeut.cpp` is the only program that calls it; **every double-spin asymmetry computed with it before this is affected**
   (the published figures are said, in the poldeut repository, to come from separate scripts; not checked). The Python port `taggedpd` (poldeut repository) already evaluates g1 and g1+g2 at `xn`. `calc_dsigma_unpol` evaluates the structure functions at
-  `x / (2 - alpha_p)`. **Open question (not changed):** inside `calc_Double_Asymm` `x_nucl` = x / (2 (2 - alpha_s)), a factor 2 below the `x / (2 - alpha_s)` of `calc_dsigma_unpol` and of `taggedpd`; the driver sets
-  `x = 0.05 (2 - alpha_s)`, which looks like the convention x_N = x / (2 - alpha_s). If so, F1 and F2 of `calc_Double_Asymm` (and now g1) are at half the intended x: the definition of `x` in its documentation
-  (`DIS/Poldeut.hpp`: not stated) should be settled by the author.
+  `x / (2 - alpha_p)`. **The three x** (the author's definitions): x_d = Q^2/(2 P_d.q) in [0,1]; the rescaled x = 2 x_d in [0,2]; the nucleon x_n = x/(2 - alpha); now stated in the class description of `Poldeut`. `calc_dsigma_unpol` takes the rescaled x (follows from its `y`) and
+  evaluates at `x / (2 - alpha_p)` = x_n. **Open question for the author (not changed):** `calc_Double_Asymm` sets `nu = 2 Q^2 / (M_d x)`, so its `x` is 2 Q^2/(M_d nu) = 4 x_d, twice the rescaled x, and the `x_nucl` it computes from the on-shell momenta
+  (and uses for F1, F2 and now g1) is x / (2 (2 - alpha_s)): 0.153 for x = 0.3, alpha_s = 1.02, where the rescaled-x convention would give 0.306. The driver `progs/poldeut/poldeut.cpp` sets `x = 0.05 (2 - alpha_s)`, which reads like the rescaled x
+  with x_n = 0.05 (the function would give 0.025). If `x` is meant to be the rescaled x, the factor 2 in `nu` is the error and moves every kinematic quantity of the function. **The figure scripts in `~/Calculations/poldeut/plots`
+  do not call this function**: e.g. `tagdeut_ALL_ALT.py` reads F2, g1, g1+g2 from tables at x_n and forms F_LSL = P_SLSL/(2-alpha) 2 g1 itself, so the published observables are not affected by either issue.
 - [x] **`InclusiveCrossRes`: the FSI part returns exactly 0: not a bug (added 2026-11-25, investigated 2026-11-26).** The resonance model for inclusive
   DIS on the deuteron (W. Cosyn, W. Melnitchouk and M. Sargsian, Phys. Rev. C 89, 014612 (2014)) was archived in
   #82 (`progs/attic/threeres`, not built). It compiles once the stale constructor call

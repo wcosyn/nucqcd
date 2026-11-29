@@ -31,6 +31,15 @@ namespace nucqcd {
  * \f$ \frac{E_k}{2-\alpha_p}\,(\rho_{+1}+\rho_{-1}-2\rho_0)/6 \f$, with
  * \f$ \rho_M = \sum_{m_1 m_2} |\psi^M_{m_1 m_2}(\vec k)|^2 \f$ from DeuteronPState (checked numerically
  * for AV18, Paris and CD-Bonn; flipping the sign of W does not reproduce it).
+ *
+ * \par The three Bjorken x of the tagged deuteron
+ * (definitions by the author; the notation differs between programs, so check which one an argument is)
+ * - \f$ x_d = Q^2/(2 P_d\cdot q) \f$, the standard x of the deuteron target, support [0,1];
+ * - \f$ x = 2 x_d = Q^2/(P_d\cdot q) \f$, the rescaled x, support [0,2];
+ * - \f$ x_n = x/(2-\alpha) = Q^2/(2 p_n\cdot q) \f$, the x of the struck nucleon (\f$ \alpha = \alpha_p \f$ or \f$ \alpha_s \f$ of the spectator).
+ * The structure functions of the nucleon (F1, F2, g1, g1+g2) are functions of x_n.
+ * calc_dsigma_unpol takes the rescaled x (from its definition of y: \f$ x y = 2Q^2/(s-M_d^2) \f$ gives \f$ x = Q^2/(P_d\cdot q) \f$).
+ * For calc_Double_Asymm see the remark there.
  */
 class Poldeut{
   
@@ -58,6 +67,10 @@ public:
    * \param proton struck nucleon is proton [1] or neutron [0]
    * \param[out] F_LSL structure function for pol electron and long polarized target that has no phi dep.
    * \param[out] F_U F_U,T+epsilon F_U,L 
+   * \remark **Convention of x to be confirmed by the author.** The function sets \f$ \nu = 2Q^2/(M_d x) \f$ in the deuteron rest frame, so
+   * its x is \f$ 2Q^2/(M_d\nu) = 4 x_d \f$ (twice the rescaled x of the class description), and the x_n that it computes from
+   * the on-shell momenta, and uses for F1, F2, g1 and g1+g2, is \f$ x/(2(2-\alpha_s)) \f$. For x = 0.3, alpha_s = 1.02 it gives
+   * x_n = 0.153; with x the rescaled x it would be 0.306. See the ROADMAP.
    */
   void calc_Double_Asymm(double x, double Q2, double y, double alpha_s, double pt, bool proton, double &F_LSL, double &F_U);
 
