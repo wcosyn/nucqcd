@@ -34,7 +34,7 @@ same PR.
 
 ## Where we are / next up
 
-*Updated 2026-11-27 (after PR #99; no PR is open).*
+*Updated 2026-11-28 (after PR #115; no PR is open).*
 
 **Done** (PRs #44-#99, details in the steps below): ROOT decoupling (ROOT is now only used by the test
 `unit_vectors`; the fits run on the standalone Minuit2, #73); LHAPDF structure functions (step 10); He3 fixes; run
@@ -57,7 +57,7 @@ the NaN at the corner of the nucleon grid, #99); the rho t/z check for carbon (#
 quadrature and cut edges, not the Jacobian); the SRC normalization on the z axis quantified (#102, at most ~2e-3 for carbon); the thin `GlauberGrid` in the frame
 of the particle (#103, 30-40x faster, `GG_off` values moved by up to 3e-3); parallel grid filling with forked workers, `NUCQCD_CORES` (default 4), for the thick grids (#104) and for `DistMomDistrGrid`, the
 dominant cost of the rho programs (#107); **an out-of-bounds read in `DistMomDistrGrid` that could put errors of up to 16% into `Rhogrid.*` cache files, fixed in #105 (delete those caches)**; the investigation of the bundled
-Fortran parametrizations against LHAPDF (item below); and the retirement of the buggy `Poldeut::calc_Double_Asymm` (#110: g1 at the wrong x, a documented x that was probably a typo; no published result depends on it; the three Bjorken x are now defined in the `Poldeut` class description); the decision to keep the bundled Alekhin, CTEQ, HMRS and GRSV codes (#111); the measurements of the pion, `OneGlauberGrid`, `ROMEAGrid` and thin `GlauberGrid` timings (#112, #113: `DistMomDistrGrid` dominates the rho and pion programs); and parallel filling of `OneGlauberGrid` and the thin `GlauberGrid` (#114, 3.1x with 4 processes, files identical). **All Glauber grid classes that matter for production now fill their points in parallel (`NUCQCD_CORES`, default 4).**
+Fortran parametrizations against LHAPDF (item below); and the retirement of the buggy `Poldeut::calc_Double_Asymm` (#110: g1 at the wrong x, a documented x that was probably a typo; no published result depends on it; the three Bjorken x are now defined in the `Poldeut` class description); the decision to keep the bundled Alekhin, CTEQ, HMRS and GRSV codes (#111); the measurements of the pion, `OneGlauberGrid`, `ROMEAGrid` and thin `GlauberGrid` timings (#112, #113: `DistMomDistrGrid` dominates the rho and pion programs); and parallel filling of `OneGlauberGrid` and the thin `GlauberGrid` (#114, 3.1x with 4 processes, files identical). **All Glauber grid classes that matter for production now fill their points in parallel (`NUCQCD_CORES`, default 4).** On 2026-11-28: the six files over 1000 lines split, and the shifted `FSI_int`/`AzzFSI_int` calls of `InclusiveCross` (Gauss and uniform variants) fixed (#115: the FSI correction of `disincGauss` +25%, `disuniform` +70% at x=0.1, Q²=5; the three files of 800-900 lines are left as they are). Remaining small items: other `numint::cube` algorithms, hard-coded absolute paths, reporting the Suave bug to the Cuba authors, `SolvePhotonAndParticle1`; last the license decision and the README.
 
 **Options for the next step** (my recommended order; the author decides):
 1. **Open leads** (step 4, "Open leads (to investigate)"):
