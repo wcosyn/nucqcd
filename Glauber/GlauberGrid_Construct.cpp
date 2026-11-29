@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <Integrator/numint/cube.hpp>
 #include <Tools/Core/ErrorMessage.hpp>
+#include <Tools/Core/ForkPool.hpp>
 #include <iostream>
 #include <fstream>
 #include <complex>
@@ -23,235 +24,164 @@ namespace nucqcd {
 
 
 //calc both fsi and fsi+ct grid
-void GlauberGrid::constructAllGrids() {
-  //the threshold: a point where all factors are one makes the points at larger r with the same angles one too
-  std::vector<std::vector<int> > treshold(getCthgrid() + 1, std::vector<int>(getPhigrid() + 1, 0));
-  
-  //fill the arrays!
-  for (int i = 0; i <= getRgrid(); i++) {
-    r_hit = float (i) * getPnucleus()->getRange() / getRgrid();
-    //if(r_hit==0.) r_hit=0.001;
-    for (int j = 0; j <= getCthgrid(); j++) {
-      costheta_hit = -2. * j / getCthgrid() + 1.;
-      //sincos(theta_hit,&sintheta_hit,&costheta_hit);
-      sintheta_hit = sqrt(1. - costheta_hit * costheta_hit);
-      for (int k = 0; k <= getPhigrid(); k++) {
-        phi_hit = (getAllinplane()? 1. : 2.) * PI * k / getPhigrid();
-        if (std::isnan(phi_hit))
-          phi_hit = 0.;
-        sincos(phi_hit, &sinphi_hit, &cosphi_hit);
-        if (treshold[j][k] == 0) {  //if treshold is true, we're close enough to one and we don't have to compute everything again and again
-          for (size_t it = 0; it < getParticles().size(); it++) {
-            getParticles()[it].setHitcoord(r_hit, costheta_hit, sintheta_hit, cosphi_hit, sinphi_hit);
-          }
-          calcGlauberphasesBoth(i, j, k);
+void GlauberGrid::constructAllGrids() { constructGrids(false); }
 
-          fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] = 1.;
-          fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] = 1.;
+//calc only ct grid
+void GlauberGrid::constructCtGrid() { constructGrids(true); }
 
-          for (int s = 0; s < getPnucleus()->getPLevels() - 1; s++) {
-            for (int mm = 0; mm < ((getPnucleus()->getJ_array()[s] + 1) / 2); mm++) {
-              fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_grid[s][mm][i][j][k], 2.);
-              fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_ct_grid[s][mm][i][j][k], 2.);
-            }
-          }
-          //special care for last shell if it's not full
-          //finalmproton was determined earlier!
-          for (int mm = 0; mm < getPnucleus()->getFinalMProton(); mm++) {
-            fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_grid[getPnucleus()->getPLevels() - 1][mm][i][j][k], 2.);
-            fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_ct_grid[getPnucleus()->getPLevels() - 1][mm][i][j][k], 2.);
-          }
-          //odd # of protons in last shell
-          if (getPnucleus()->getOnlyOneProton()) {
-            fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= fsi_grid[getPnucleus()->getPLevels() - 1][getPnucleus()->getFinalMProton()][i][j][k];
-            fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= fsi_ct_grid[getPnucleus()->getPLevels() - 1][getPnucleus()->getFinalMProton()][i][j][k];
-          }
-          //pair # of protons in last shell
-          else {
-            fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_grid[getPnucleus()->getPLevels() - 1][getPnucleus()->getFinalMProton()][i][j][k], 2.);
-            fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_ct_grid[getPnucleus()->getPLevels() - 1][getPnucleus()->getFinalMProton()][i][j][k], 2.);
-          }
-          //multiply all neutron phases except last shell
-          for (int s = getPnucleus()->getPLevels(); s < (getPnucleus()->getTotalLevels() - 1); s++) {
-            for (int mm = 0; mm < ((getPnucleus()->getJ_array()[s] + 1) / 2); mm++) {
-              fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_grid[s][mm][i][j][k], 2.);
-              fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_ct_grid[s][mm][i][j][k], 2.);
-            }
-          }
-          //special care for last shell if it's not full
-          //getPnucleus()->getFinalMNeutron was determined earlier!
-          for (int mm = 0; mm < getPnucleus()->getFinalMNeutron(); mm++) {
-            fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_grid[getPnucleus()->getTotalLevels() - 1][mm][i][j][k], 2.);
-            fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_ct_grid[getPnucleus()->getTotalLevels() - 1][mm][i][j][k], 2.);
-          }
-          //odd # of neutrons in last shell
-          if (getPnucleus()->getOnlyOneNeutron()) {
-            fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= fsi_grid[getPnucleus()->getTotalLevels() - 1][getPnucleus()->getFinalMNeutron()][i][j][k];
-            fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= fsi_ct_grid[getPnucleus()->getTotalLevels() - 1][getPnucleus()->getFinalMNeutron()][i][j][k];
-          }
-          //pair # of neutrons in last shell
-          else {
-            fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_grid[getPnucleus()->getTotalLevels() - 1][getPnucleus()->getFinalMNeutron()][i][j][k], 2.);
-            fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_ct_grid[getPnucleus()->getTotalLevels() - 1][getPnucleus()->getFinalMNeutron()][i][j][k], 2.);
-          }
-          //cout << r_hit << " " << theta_hit*nucqcd::rad_to_deg << " " << phi_hit*nucqcd::rad_to_deg << " " << fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] << endl;
+void GlauberGrid::setHitPoint(const int i, const int j, const int k) {
+  r_hit = float (i) * getPnucleus()->getRange() / getRgrid();
+  costheta_hit = -2. * j / getCthgrid() + 1.;
+  sintheta_hit = sqrt(1. - costheta_hit * costheta_hit);
+  phi_hit = (getAllinplane()? 1. : 2.) * PI * k / getPhigrid();
+  if (std::isnan(phi_hit))
+    phi_hit = 0.;
+  sincos(phi_hit, &sinphi_hit, &cosphi_hit);
+  for (size_t it = 0; it < getParticles().size(); it++) {
+    getParticles()[it].setHitcoord(r_hit, costheta_hit, sintheta_hit, cosphi_hit, sinphi_hit);
+  }
+}
 
-          if (abs(fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k]) > 0.999999 && abs(fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k]) > 0.999999) {
-            treshold[j][k] = 1;
-            if (j == 0 || j == getCthgrid()) {
-              for (int ll = 1; ll <= getPhigrid(); ll++)
-                treshold[j][ll] = 1;
-            }
-          }
-          //r=0 symmetry shortcut
-          if (i == 0) {
-            for (j = 0; j <= getCthgrid(); j++) {
-              for (k = 0; k <= getPhigrid(); k++) {
-                for (int level = 0; level < getPnucleus()->getTotalLevels(); level++) {
-                  for (int mm = 0; mm < ((getPnucleus()->getJ_array()[level] + 1) / 2); mm++) {
-                    fsi_grid[level][mm][i][j][k] = fsi_grid[level][mm][0][0][0];
-                    fsi_ct_grid[level][mm][i][j][k] = fsi_ct_grid[level][mm][0][0][0];
+//the last "shell" of the arrays holds the product of the factors of all nucleons: protons, then neutrons, each shell to the power 2
+//(the m and -m states) except the last one when it holds only one nucleon
+void GlauberGrid::productOfShells(const bool ctOnly, const int i, const int j, const int k) {
+  const int total = getPnucleus()->getTotalLevels();
+  for (int pass = ctOnly ? 1 : 0; pass < 2; pass++) {
+    auto &a = (pass == 0 ? fsi_grid : fsi_ct_grid);
+    a[total][0][i][j][k] = 1.;
+    for (int s = 0; s < getPnucleus()->getPLevels() - 1; s++) {
+      for (int mm = 0; mm < ((getPnucleus()->getJ_array()[s] + 1) / 2); mm++) {
+        a[total][0][i][j][k] *= pow(a[s][mm][i][j][k], 2.);
+      }
+    }
+    //special care for last shell if it's not full
+    //finalmproton was determined earlier!
+    for (int mm = 0; mm < getPnucleus()->getFinalMProton(); mm++) {
+      a[total][0][i][j][k] *= pow(a[getPnucleus()->getPLevels() - 1][mm][i][j][k], 2.);
+    }
+    //odd # of protons in last shell
+    if (getPnucleus()->getOnlyOneProton()) {
+      a[total][0][i][j][k] *= a[getPnucleus()->getPLevels() - 1][getPnucleus()->getFinalMProton()][i][j][k];
+    }
+    //pair # of protons in last shell
+    else {
+      a[total][0][i][j][k] *= pow(a[getPnucleus()->getPLevels() - 1][getPnucleus()->getFinalMProton()][i][j][k], 2.);
+    }
+    //multiply all neutron phases except last shell
+    for (int s = getPnucleus()->getPLevels(); s < (total - 1); s++) {
+      for (int mm = 0; mm < ((getPnucleus()->getJ_array()[s] + 1) / 2); mm++) {
+        a[total][0][i][j][k] *= pow(a[s][mm][i][j][k], 2.);
+      }
+    }
+    //special care for last shell if it's not full
+    //getPnucleus()->getFinalMNeutron was determined earlier!
+    for (int mm = 0; mm < getPnucleus()->getFinalMNeutron(); mm++) {
+      a[total][0][i][j][k] *= pow(a[total - 1][mm][i][j][k], 2.);
+    }
+    //odd # of neutrons in last shell
+    if (getPnucleus()->getOnlyOneNeutron()) {
+      a[total][0][i][j][k] *= a[total - 1][getPnucleus()->getFinalMNeutron()][i][j][k];
+    }
+    //pair # of neutrons in last shell
+    else {
+      a[total][0][i][j][k] *= pow(a[total - 1][getPnucleus()->getFinalMNeutron()][i][j][k], 2.);
+    }
+  }
+}
 
-                  }
-                }
-                fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] = fsi_grid[getPnucleus()->getTotalLevels()][0][0][0][0];
-                fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] = fsi_ct_grid[getPnucleus()->getTotalLevels()][0][0][0][0];
-                //cout << r_hit << " " << theta_hit*nucqcd::rad_to_deg << " " << phi_hit*nucqcd::rad_to_deg << " " << fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] << endl;
-              }
-            }
-          }
-          //theta=0 or Pi symmetry shortcut
-          else if (j == 0 || j == getCthgrid()) {
-            for (k = 1; k <= getPhigrid(); k++) {
-              for (int level = 0; level < getPnucleus()->getTotalLevels(); level++) {
-                for (int mm = 0; mm < ((getPnucleus()->getJ_array()[level] + 1) / 2); mm++) {
-                  fsi_grid[level][mm][i][j][k] = fsi_grid[level][mm][i][j][0];
-                  fsi_ct_grid[level][mm][i][j][k] = fsi_ct_grid[level][mm][i][j][0];
-                }
-              }
-              fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] = fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][0];
-              fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] = fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][0];
-              //cout << r_hit << " " << theta_hit*nucqcd::rad_to_deg << " " << phi_hit*nucqcd::rad_to_deg << " " << fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] << endl;
-            }
-          }
-        }
-        //treshold reached, fill with 1s
-        else {
-          for (int s = 0; s < (getPnucleus()->getTotalLevels() + 1); s++) {
-            for (int mm = 0; mm < (s == getPnucleus()->getTotalLevels()? 1 : ((getPnucleus()->getJ_array()[s] + 1) / 2)); mm++) {
-              fsi_grid[s][mm][i][j][k] = 1.;
-              fsi_ct_grid[s][mm][i][j][k] = 1.;
-            }
-          }
-          //cout << r_hit << " " << theta_hit*nucqcd::rad_to_deg << " " << phi_hit*nucqcd::rad_to_deg << " " << fsi_grid[getPnucleus()->getTotalLevels()][0][i][j][k] << endl;
-        }
+//the values of the shells (not the product) at a grid point of the arrays that constructGrids fills, to and from a list of doubles
+void GlauberGrid::packPoint(const bool ctOnly, const int i, const int j, const int k, double *out) const {
+  for (int pass = ctOnly ? 1 : 0; pass < 2; pass++) {
+    const auto &a = (pass == 0 ? fsi_grid : fsi_ct_grid);
+    for (int level = 0; level < getPnucleus()->getTotalLevels(); level++) {
+      for (int mm = 0; mm < ((getPnucleus()->getJ_array()[level] + 1) / 2); mm++) {
+        const complex<double> v = a[level][mm][i][j][k];
+        *out++ = v.real();
+        *out++ = v.imag();
       }
     }
   }
 }
 
-//calc only ct grid
-void GlauberGrid::constructCtGrid() {
-  //the threshold: a point where all factors are one makes the points at larger r with the same angles one too
-  std::vector<std::vector<int> > treshold(getCthgrid() + 1, std::vector<int>(getPhigrid() + 1, 0));
-  //fill ct array!
-  for (int i = 0; i <= getRgrid(); i++) {
-    r_hit = float (i) * getPnucleus()->getRange() / getRgrid();
-    //if(r_hit==0.) r_hit=0.001;
-    for (int j = 0; j <= getCthgrid(); j++) {
-      costheta_hit = -2. * j / getCthgrid() + 1.;
-      //sincos(theta_hit,&sintheta_hit,&costheta_hit);
-      sintheta_hit = sqrt(1. - costheta_hit * costheta_hit);
-      for (int k = 0; k <= getPhigrid(); k++) {
-        phi_hit = (getAllinplane()? 1. : 2.) * PI * k / getPhigrid();
-        if (std::isnan(phi_hit))
-          phi_hit = 0.;
-        sincos(phi_hit, &sinphi_hit, &cosphi_hit);
-        if (treshold[j][k] == 0) {  //if treshold is true, we're close enough to one and we don't have to compute everything again and again
-          //set z coord along all fast particles for coord of hard interaction
-          for (size_t it = 0; it < getParticles().size(); it++) {
-            getParticles()[it].setHitcoord(r_hit, costheta_hit, sintheta_hit, cosphi_hit, sinphi_hit);
-          }
-          calcGlauberphasesCt(i, j, k);
-          fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] = 1.;
-          for (int s = 0; s < getPnucleus()->getPLevels() - 1; s++) {
-            for (int mm = 0; mm < ((getPnucleus()->getJ_array()[s] + 1) / 2); mm++) {
-              fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_ct_grid[s][mm][i][j][k], 2.);
-            }
-          }
-          //special care for last shell if it's not full
-          //finalmproton was determined earlier!
-          for (int mm = 0; mm < getPnucleus()->getFinalMProton(); mm++) {
-            fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_ct_grid[getPnucleus()->getPLevels() - 1][mm][i][j][k], 2.);
-          }
-          //odd # of protons in last shell
-          if (getPnucleus()->getOnlyOneProton()) {
-            fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= fsi_ct_grid[getPnucleus()->getPLevels() - 1][getPnucleus()->getFinalMProton()][i][j][k];
-          }
-          //pair # of protons in last shell
-          else {
-            fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_ct_grid[getPnucleus()->getPLevels() - 1][getPnucleus()->getFinalMProton()][i][j][k], 2.);
-          }
-          //multiply all neutron phases except last shell
-          for (int s = getPnucleus()->getPLevels(); s < (getPnucleus()->getTotalLevels() - 1); s++) {
-            for (int mm = 0; mm < ((getPnucleus()->getJ_array()[s] + 1) / 2); mm++) {
-              fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_ct_grid[s][mm][i][j][k], 2.);
-            }
-          }
-          //special care for last shell if it's not full
-          //getPnucleus()->getFinalMNeutron was determined earlier!
-          for (int mm = 0; mm < getPnucleus()->getFinalMNeutron(); mm++) {
-            fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_ct_grid[getPnucleus()->getTotalLevels() - 1][mm][i][j][k], 2.);
-          }
-          //odd # of neutrons in last shell
-          if (getPnucleus()->getOnlyOneNeutron()) {
-            fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= fsi_ct_grid[getPnucleus()->getTotalLevels() - 1][getPnucleus()->getFinalMNeutron()][i][j][k];
-          }
-          //pair # of neutrons in last shell
-          else {
-            fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] *= pow(fsi_ct_grid[getPnucleus()->getTotalLevels() - 1][getPnucleus()->getFinalMNeutron()][i][j][k], 2.);
-          }
-          if (abs(fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k]) > 0.999999) {
-            treshold[j][k] = 1;
-            if (j == 0 || j == getCthgrid()) {
-              for (int ll = 1; ll <= getPhigrid(); ll++)
-                treshold[j][ll] = 1;
-            }
-          }
-          //r=0 symmetry shortcut
-          if (i == 0) {
-            for (j = 0; j <= getCthgrid(); j++) {
-              for (k = 0; k <= getPhigrid(); k++) {
-                for (int level = 0; level < getPnucleus()->getTotalLevels(); level++) {
-                  for (int mm = 0; mm < ((getPnucleus()->getJ_array()[level] + 1) / 2); mm++) {
-                    fsi_ct_grid[level][mm][i][j][k] = fsi_ct_grid[level][mm][0][0][0];
-                  }
-                }
-                fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] = fsi_ct_grid[getPnucleus()->getTotalLevels()][0][0][0][0];
-              }
-            }
-          }
-          //theta=0 or Pi symmetry shortcut
-          else if (j == 0 || j == getCthgrid()) {
-            for (k = 1; k <= getPhigrid(); k++) {
-              for (int level = 0; level < getPnucleus()->getTotalLevels(); level++) {
-                for (int mm = 0; mm < ((getPnucleus()->getJ_array()[level] + 1) / 2); mm++) {
-                  fsi_grid[level][mm][i][j][k] = fsi_grid[level][mm][i][j][0];
-                  fsi_ct_grid[level][mm][i][j][k] = fsi_ct_grid[level][mm][i][j][0];
-                }
-              }
-              fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][k] = fsi_ct_grid[getPnucleus()->getTotalLevels()][0][i][j][0];
-            }
-          }
+void GlauberGrid::unpackPoint(const bool ctOnly, const int i, const int j, const int k, const double *in) {
+  for (int pass = ctOnly ? 1 : 0; pass < 2; pass++) {
+    auto &a = (pass == 0 ? fsi_grid : fsi_ct_grid);
+    for (int level = 0; level < getPnucleus()->getTotalLevels(); level++) {
+      for (int mm = 0; mm < ((getPnucleus()->getJ_array()[level] + 1) / 2); mm++) {
+        a[level][mm][i][j][k] = complex<double>(in[0], in[1]);
+        in += 2;
+      }
+    }
+  }
+}
 
-        }
-        //treshold reached, fill with 1s
-        else {
-          for (int s = 0; s < (getPnucleus()->getTotalLevels() + 1); s++) {
-            for (int mm = 0; mm < (s == getPnucleus()->getTotalLevels()? 1 : ((getPnucleus()->getJ_array()[s] + 1) / 2)); mm++) {
-              fsi_ct_grid[s][mm][i][j][k] = 1.;
-            }
+void GlauberGrid::constructGrids(const bool ctOnly) {
+  // The loops over the grid points, one slice of constant r at a time. A point where all factors are one (the threshold)
+  // makes the points at larger r with the same angles one too; the point at r = 0 and the points along the z axis are
+  // computed for one phi and copied. The points of a slice are independent: up to `processes` processes compute them (run_forked).
+  const int total = getPnucleus()->getTotalLevels();
+  const int cth = getCthgrid(), nphi = getPhigrid();
+  std::vector<std::vector<int> > treshold(cth + 1, std::vector<int>(nphi + 1, 0));
+  size_t nvalues = 0;
+  for (int level = 0; level < total; level++) nvalues += 2 * size_t((getPnucleus()->getJ_array()[level] + 1) / 2) * (ctOnly ? 1 : 2);
+
+  auto copyPoint = [&](int di, int dj, int dk, int si, int sj, int sk) {
+    for (int level = 0; level < total; level++) {
+      for (int mm = 0; mm < ((getPnucleus()->getJ_array()[level] + 1) / 2); mm++) {
+        if (!ctOnly) fsi_grid[level][mm][di][dj][dk] = fsi_grid[level][mm][si][sj][sk];
+        fsi_ct_grid[level][mm][di][dj][dk] = fsi_ct_grid[level][mm][si][sj][sk];
+      }
+    }
+    if (!ctOnly) fsi_grid[total][0][di][dj][dk] = fsi_grid[total][0][si][sj][sk];
+    fsi_ct_grid[total][0][di][dj][dk] = fsi_ct_grid[total][0][si][sj][sk];
+  };
+
+  for (int i = 0; i <= getRgrid(); i++) {
+    std::vector<std::pair<int, int> > tasks, ones;
+    if (i == 0) tasks.push_back({0, 0});  // all other points of r = 0 are copies
+    else {
+      for (int j = 0; j <= cth; j++) {
+        const bool pole = (j == 0 || j == cth);
+        for (int k = 0; k <= nphi; k++) {
+          if (treshold[j][k] == 0) {
+            tasks.push_back({j, k});
+            if (pole) break;  // the other phi are copies
           }
+          else ones.push_back({j, k});
+        }
+      }
+    }
+    run_forked(tasks.size(), processes, nvalues,
+               [&](size_t t, double *out) {
+                 setHitPoint(i, tasks[t].first, tasks[t].second);
+                 if (ctOnly) calcGlauberphasesCt(i, tasks[t].first, tasks[t].second);
+                 else calcGlauberphasesBoth(i, tasks[t].first, tasks[t].second);
+                 packPoint(ctOnly, i, tasks[t].first, tasks[t].second, out);
+               },
+               [&](size_t t, const double *in) { unpackPoint(ctOnly, i, tasks[t].first, tasks[t].second, in); });
+
+    for (const auto &task : tasks) {
+      const int j = task.first, k = task.second;
+      productOfShells(ctOnly, i, j, k);
+      if (abs(fsi_ct_grid[total][0][i][j][k]) > 0.999999 && (ctOnly || abs(fsi_grid[total][0][i][j][k]) > 0.999999)) {
+        treshold[j][k] = 1;
+        if (j == 0 || j == cth) {
+          for (int ll = 1; ll <= nphi; ll++) treshold[j][ll] = 1;
+        }
+      }
+      if (i == 0) {  //r=0 symmetry shortcut
+        for (int jj = 0; jj <= cth; jj++) for (int kk = 0; kk <= nphi; kk++) copyPoint(i, jj, kk, 0, 0, 0);
+      }
+      else if (j == 0 || j == cth) {  //theta=0 or Pi symmetry shortcut
+        for (int kk = 1; kk <= nphi; kk++) copyPoint(i, j, kk, i, j, 0);
+      }
+    }
+    //treshold reached, fill with 1s
+    for (const auto &one : ones) {
+      for (int s = 0; s < (total + 1); s++) {
+        for (int mm = 0; mm < (s == total? 1 : ((getPnucleus()->getJ_array()[s] + 1) / 2)); mm++) {
+          if (!ctOnly) fsi_grid[s][mm][i][one.first][one.second] = 1.;
+          fsi_ct_grid[s][mm][i][one.first][one.second] = 1.;
         }
       }
     }

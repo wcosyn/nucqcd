@@ -57,7 +57,7 @@ the NaN at the corner of the nucleon grid, #99); the rho t/z check for carbon (#
 quadrature and cut edges, not the Jacobian); the SRC normalization on the z axis quantified (#102, at most ~2e-3 for carbon); the thin `GlauberGrid` in the frame
 of the particle (#103, 30-40x faster, `GG_off` values moved by up to 3e-3); parallel grid filling with forked workers, `NUCQCD_CORES` (default 4), for the thick grids (#104) and for `DistMomDistrGrid`, the
 dominant cost of the rho programs (#107); **an out-of-bounds read in `DistMomDistrGrid` that could put errors of up to 16% into `Rhogrid.*` cache files, fixed in #105 (delete those caches)**; the investigation of the bundled
-Fortran parametrizations against LHAPDF (item below); and the retirement of the buggy `Poldeut::calc_Double_Asymm` (#110: g1 at the wrong x, a documented x that was probably a typo; no published result depends on it; the three Bjorken x are now defined in the `Poldeut` class description).
+Fortran parametrizations against LHAPDF (item below); and the retirement of the buggy `Poldeut::calc_Double_Asymm` (#110: g1 at the wrong x, a documented x that was probably a typo; no published result depends on it; the three Bjorken x are now defined in the `Poldeut` class description); the decision to keep the bundled Alekhin, CTEQ, HMRS and GRSV codes (#111); the measurements of the pion, `OneGlauberGrid`, `ROMEAGrid` and thin `GlauberGrid` timings (#112, #113: `DistMomDistrGrid` dominates the rho and pion programs); and parallel filling of `OneGlauberGrid` and the thin `GlauberGrid` (#114, 3.1x with 4 processes, files identical). **All Glauber grid classes that matter for production now fill their points in parallel (`NUCQCD_CORES`, default 4).**
 
 **Options for the next step** (my recommended order; the author decides):
 1. **Open leads** (step 4, "Open leads (to investigate)"):
@@ -70,9 +70,9 @@ Fortran parametrizations against LHAPDF (item below); and the retirement of the 
      reviving the class is still open, see the item);
    - ~~the **PARTONS setup** on the second computer~~ (2026-11-27: the VGG99 PDF set was never given to PARTONS v5, fixed; the
      NaN at the corner of the nucleon grid fixed, see the item).
-2. **Glauber grids:** the off-axis speed is done for the thick grids (#97: the integrals in the frame of the particle; values
-   changed by up to a few 1e-3, towards the converged value). Parallel filling is done for the thick grids (2026-11-28, `NUCQCD_CORES`, see the item); open: the same for the thin `GlauberGrid`, `OneGlauberGrid`, `ROMEAGrid`, `DistMomDistrGrid`, the missing SRC normalization term on the z axis (see the item: at most ~2e-3 for carbon with the production correlation grid, quantified 2026-11-28).
-   The hierarchy dedup is done (#77, #92, #93, #94);
+2. **Glauber grids:** the off-axis speed is done for the thick grids (#97) and the thin grid (#103; values changed by up to a few 1e-3, towards the converged value). Parallel filling (`NUCQCD_CORES`, default 4) is done for the thick grids (#104),
+   `DistMomDistrGrid` (#107) and `OneGlauberGrid`/`GlauberGrid` (#114); `ROMEAGrid` keeps its own loops (0.13 s, not worth it). Open: the missing SRC normalization term on the z axis (at most ~2e-3 for carbon with the production
+   correlation grid, quantified in #102; the author left it), and the `Rhogrid.*` caches computed before #105 may contain wrong points (delete them; how many were affected was not measured). The hierarchy dedup is done (#77, #92, #93, #94);
    only the named `printFsi_*_grid` functions are left, low priority.
 3. **Smaller items:** other integration algorithms in `numint::cube` (step 6, optional part 3), the hard-coded absolute paths in some programs (step 6, copy-paste leftovers), the longest files of the libraries other than `Glauber/` (see the item on long files, step 6),
    `SolvePhotonAndParticle1` (134 lines), reporting the Suave bug to the Cuba authors, a format string that gives
@@ -953,7 +953,9 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   identical byte for byte. So for the pion too the momentum-distribution grids dominate (about 28% cheaper than the rho, 738 s: fewer grid variants), and #107 speeds them up. One integral of the pion grid stopped at `maxEval` with a huge estimated relative error (10^4, a near-zero integral; not investigated).
   **The other grids measured (2026-11-28), one proton along z, carbon, `cube_adaptive` 1e-3, cold cache:** `OneGlauberGrid(120, 36)` (what `EMQECross` and `EMQEHadronCurrent` build, one per 10 MeV bin of the proton momentum) **5.0-5.8 s** (p = 600-3000 MeV);
   `ROMEAGrid(120, 36, 5)` (`WeakQEHadronCurrent`, neutrino) **0.13 s**; the thin `GlauberGrid` is not used by any library or program code (tests only; 0.5 s for 4 x 4 x 3 since #103). So only `OneGlauberGrid` is worth parallelizing, and only for scans over many
-  proton momenta (a scan with 100 momentum bins is ~9 minutes of grid filling, ~2.5 minutes with 4 processes by the factor of the other grids); not done.
+  proton momenta (a scan with 100 momentum bins is ~9 minutes of grid filling). **Done 2026-11-28:** the loops of `GlauberGrid` (which `OneGlauberGrid` inherits; `constructAllGrids`/`constructCtGrid` were two near-copies, now one `constructGrids` in slices of constant r with
+  `run_forked`, as for the thick grids) fill the points with up to `NUCQCD_CORES` processes: `OneGlauberGrid(120, 36)` at p = 1500 MeV **5.0 s -> 1.6 s with 4 processes (3.1x), 1.0 s with 12 (5x)**; the cache files of 1, 4 and 12 processes are identical byte for byte to those of the code before.
+  Tests: a case in `reg_glauber_parallel` (`OneGlauberGrid` along z and the thin `GlauberGrid` off axis). `ROMEAGrid` keeps its own loops (0.13 s, not converted).
 - [x] **Remove the integrators `rombergerN` and `cube_romb`?** (`rombergerN` removed 2026-11-25, #82; `cube_romb` stays) (added 2026-11-23). The author
   remembers the adaptive integrators doing better, especially for multidimensional integrands with
   non-trivial boundaries or cuts inside the integrand. **Benchmark done 2026-11-23
