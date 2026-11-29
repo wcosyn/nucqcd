@@ -126,11 +126,12 @@ template<typename T, unsigned N>
 inline int _cube_romb_(const mdfunction<T,N> &f, const numint::array<double,N> &a,
                        const numint::array<double,N> &b,
                        double epsabs, double epsrel, T &result, unsigned &neval,
-                       int dirty, bool periodic, typename Convergence<T>::type compare) {
+                       int dirty, bool periodic, typename Convergence<T>::type compare, T *error = nullptr) {
 
   T s; // the previous refinement value
   T rtr;   // temporary result (for trapezoidal convergence)
   T rromb; // temporary result (for romberg convergence)
+  T rtr_prev, rromb_prev; // the values of the previous refinement level: their change is the error estimate
 
   cube_romb_work<T,N> WORK; WORK.a = a; WORK.b = b;
   WORK.R1 = WORK.r1; WORK.R2 = WORK.r2;
@@ -189,6 +190,7 @@ inline int _cube_romb_(const mdfunction<T,N> &f, const numint::array<double,N> &
       }
     }
     
+    rtr_prev = rtr;    rromb_prev = rromb;
     rtr = R2[0];    rromb = R2[j];
 
     // std::cout << j << "\t";
@@ -204,6 +206,12 @@ inline int _cube_romb_(const mdfunction<T,N> &f, const numint::array<double,N> &
   for (unsigned i = 0; i < N; ++i) Ntot *= periodic ? n : n+1;
   neval += Ntot;
 
+  // error estimate: the change from the previous refinement level of the sequence that gives the result
+  if (error) {
+    if (conv_romb) abs_difference(rromb, rromb_prev, *error);
+    else abs_difference(rtr, rtr_prev, *error);
+  }
+
   if (conv_romb) numint::swap(result,rromb);
   else numint::swap(result,rtr);
   
@@ -215,13 +223,13 @@ inline int _cube_romb_(const mdfunction<T,N> &f, const numint::array<double,N> &
 #define CUBATURE(N,TYPE)                                                \
   int cube_romb(const mdfunction<TYPE, N> &f, const numint::array<double,N> &a, \
                 const numint::array<double,N> &b, double epsabs, double epsrel, \
-                TYPE &result, unsigned &neval) {                       \
-    return _cube_romb_<TYPE,N>(f,a,b,epsabs,epsrel,result,neval,0,false, NULL); \
+                TYPE &result, unsigned &neval, TYPE *error) {          \
+    return _cube_romb_<TYPE,N>(f,a,b,epsabs,epsrel,result,neval,0,false, NULL, error); \
   }                                                                     \
   int cube_promb(const mdfunction<TYPE, N> &f, const numint::array<double,N> &a, \
                  const numint::array<double,N> &b, double epsabs, double epsrel, \
-                 TYPE &result, unsigned &neval) {                       \
-    return _cube_romb_<TYPE,N>(f,a,b,epsabs,epsrel,result,neval,0,true, NULL); \
+                 TYPE &result, unsigned &neval, TYPE *error) {          \
+    return _cube_romb_<TYPE,N>(f,a,b,epsabs,epsrel,result,neval,0,true, NULL, error); \
   }
 
 #define CUBATURE_LOOP(TYPE)                             \
@@ -237,14 +245,14 @@ CUBATURE_LOOP(dcomplex);
   int cube_romb(const mdfunction<TYPE, N> &f, const numint::array<double,N> &a, \
                 const numint::array<double,N> &b, double epsabs, double epsrel, \
                 TYPE &result, unsigned &neval, int dirty,               \
-                Convergence<TYPE>::type compare) {             \
-    return _cube_romb_<TYPE,N>(f,a,b,epsabs,epsrel,result,neval,dirty,false,compare); \
+                Convergence<TYPE>::type compare, TYPE *error) {        \
+    return _cube_romb_<TYPE,N>(f,a,b,epsabs,epsrel,result,neval,dirty,false,compare,error); \
   }                                                                     \
   int cube_promb(const mdfunction<TYPE, N> &f, const numint::array<double,N> &a, \
                  const numint::array<double,N> &b, double epsabs, double epsrel, \
                  TYPE &result, unsigned &neval, int dirty,              \
-                 Convergence<TYPE>::type compare) {            \
-    return _cube_romb_<TYPE,N>(f,a,b,epsabs,epsrel,result,neval,dirty,true,compare); \
+                 Convergence<TYPE>::type compare, TYPE *error) {       \
+    return _cube_romb_<TYPE,N>(f,a,b,epsabs,epsrel,result,neval,dirty,true,compare,error); \
   }
 
 #define CUBATURE_LOOP(TYPE)                             \

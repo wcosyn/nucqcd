@@ -89,11 +89,27 @@ inline void numint2ada(unsigned fdim, double *res, vector_z &a) {
   }
 }
 
+/*! Adaptive cubature (hcubature of cubature 1.0.4 with a minimum number of evaluations), see numint::cube.
+ * \param f the functor to integrate
+ * \param a the lower limits
+ * \param b the upper limits
+ * \param epsabs the absolute precision
+ * \param epsrel the relative precision
+ * \param minEval minimum number of function evaluations
+ * \param maxEval maximum number of function evaluations (0 = no limit)
+ * \param result the integral value
+ * \param neval value set to the number of function evaluations
+ * \param dirty not used
+ * \param compare not used
+ * \param error if not null, hcubature's error estimate per component, in the type of the result (for a complex result the errors
+ * of the real and imaginary parts)
+ * \return the return code of hcubature
+ */
 template <typename T, unsigned N>
 int cube_adaptive(const mdfunction<T,N> &f, const numint::array<double, N> &a,
                   const numint::array<double,N> &b, double epsabs, double epsrel, int minEval, int maxEval,
                   T &result, unsigned &neval, int dirty,
-                  typename Convergence<T>::type compare=NULL) {
+                  typename Convergence<T>::type compare=NULL, T *error=nullptr) {
 
   struct mdf2ada {
 
@@ -143,6 +159,10 @@ int cube_adaptive(const mdfunction<T,N> &f, const numint::array<double, N> &a,
   adaptive_record(fdim, val, err, epsabs, epsrel, maxEval);
 
   ada2numint(fdim,val,result);
+  if (error) {  // the error estimate of hcubature, per component (for a complex result those of the real and imaginary parts)
+    *error = result;  // gives vectors their size
+    ada2numint(fdim,err,*error);
+  }
 
   neval = F.Ncall;
 

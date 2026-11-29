@@ -1368,14 +1368,16 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   Left as integers on purpose: spin and polarization values (quantum numbers, not choices). The `CT`, `pw`, `SRC` and `thick` arguments (`int` in
   the matrix element functions) are really booleans and could become one small options struct: a bigger redesign, to decide separately. Not looked at: `NuclStructure.cpp:17`
   (`switch (switchvar)`), `Deut_GPD_V_set`/`Deut_GPD_T_set` (`switch (index)`), the internal switches of the kinematics classes.
-- [ ] **Return the error estimate from `numint::cube`** (added 2026-11-29; the benchmark of the Cuba methods, Part D, noted that the grid and
-  cross-section classes drop it). Today only `numint::cube_cuba` returns Cuba's error, `prob` and number of regions (`CubaReport`); `cube_adaptive` computes
-  the error per component (the `err` array in `numint2adapt.hpp`, used for the warning of `adaptive_record`) and throws it away; `cube_romb` has no estimate
-  (it stops on the change between two refinement levels, which could be returned as one). Design: an optional trailing `IntegrationReport<T>*` in both forms of
-  `numint::cube` (`error`, whether it is available, `prob`, number of regions, the routine's return code), `cube_adaptive` gets an optional `T *error`,
-  `CubaReport` becomes the same type; Romberg reports "not available" or the last change. Small for Cuba and adaptive, a little more for Romberg. Then the callers
-  can use it: the grid classes could count or warn about points whose error is above the request (now only the global `adaptive_stats` warning), and
-  `EMQECross` could return it. Tests: error against the true value on the `unit_cuba` integrands, no change of results.
+- [x] **Return the error estimate from `numint::cube`** (added and done 2026-11-29; the benchmark of the Cuba methods, Part D, noted that the grid and
+  cross-section classes drop it). Every form of `numint::cube` (mdfunction and callable, scalar and vector results) takes an optional last
+  argument `IntegrationReport<T>*` with `error` (in the type of the result; for a complex result the errors of the real and imaginary parts),
+  `prob` and `nregions` (Cuba's; value-initialised for the other methods); `CubaReport` is now an alias of it. The methods: Cuba's own estimate;
+  Adaptive: hcubature's estimate per component (`cube_adaptive` got an optional `T *error`); Romberg: the change from the previous refinement level of the
+  sequence that gave the result (`cube_romb` and `cube_promb` got an optional `T *error`; an upper estimate for smooth integrands, not a rigorous bound).
+  Results and evaluation counts do not change (tested bit for bit with and without a report, for all six methods); on the smooth test integrand
+  the true error is below the estimate for Romberg, Adaptive and Cuhre, and within 10 sigma for the Monte Carlo methods (`unit_cuba`). **Still to do:** use it in the
+  callers: the grid classes could count or warn about points whose error is above the request (now only the global `adaptive_stats` warning), and
+  `EMQECross` could return it; Part A of the benchmark could print the estimate next to the true error to show how honest each method is.
 
 ## 7. Unbundle Cuba and cubature ✅
 
