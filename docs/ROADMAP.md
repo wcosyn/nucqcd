@@ -1465,7 +1465,7 @@ standard) from everything that only computes cross sections.
    (overflow for tokens longer than 10 characters), and the token lists leaked when a format string
    was rejected. The dead, commented-out `HashName` functions are removed. Tests: `unit_stringutil`,
    and mixed-case and empty-token format strings in `unit_kinematics`.
-4. [ ] **Three- and four-vectors and Lorentz transformations.** In two parts:
+4. [x] **Three- and four-vectors and Lorentz transformations.** In two parts:
    - [x] **4a: the types and their tests** (done 2026-11-23, #55). `Tools/Core` has `nucqcd::Vector2`,
      `Vector3` (`Vector3.hpp`), `LorentzVector` (`LorentzVector.hpp`), `Rotation` and
      `LorentzRotation` (`Rotation.hpp`), with the subset of ROOT's interface that nucqcd uses (an
@@ -1522,7 +1522,7 @@ standard) from everything that only computes cross sections.
    `scripts/install_partons.sh` no longer needs ROOT for its test build. Checked: a build with
    `-DROOT_ENABLED=no`, `BUILD_PROGS` and `PARTONS_ENABLED` builds everything else, no library
    links ROOT (`readelf`), and the tests pass there too (after the `RunLog` fix, step 4).
-6. [ ] **Programs.** What is left of ROOT (inventory 2026-11-23):
+6. [x] **Programs.** What is left of ROOT (inventory 2026-11-23):
    - [x] the `diDVCS*` event generators in `progs/GPD` (done 2026-11-23, #59; author's
      decision): no ROOT left. `progs/GPD/event_random.hpp` replaces `TRandom3` and
      `TF1::GetRandom`: one `std::mt19937_64`, seeded differently for every run as ROOT's
@@ -1664,7 +1664,7 @@ argument next to a name from a string array, and the output of `git rev-parse --
    file only changes with the git state, so nothing is recompiled otherwise), plus the build type,
    compiler, flags and the ROOT, GSL and LHAPDF versions from the configuration. Tests: `unit_runlog`
    (marker, quoting, names, end written once, at `exit()` in a child process, MPI rank, build info).
-2. [ ] **Roll-out.** Done (2026-11-22, #51): `Bookkeep` replaced by `RunLog` in the 8 programs that used it
+2. [x] **Roll-out.** Done (2026-11-22, #51): `Bookkeep` replaced by `RunLog` in the 8 programs that used it
    (`poldeut`, `EMT_deut`, `b1_calc`, `pionT_calc12`, `Ca_dens`, `Nucl_dens_profile`,
    `PxPz_exp_sample`, `conv_V_test`; their "exec name" entries dropped, since `RunLog`'s names start at
    argv[1]; `poldeut` and `EMT_deut` had too few names and read past the array), and `Bookkeep`
