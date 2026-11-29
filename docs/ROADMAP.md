@@ -948,6 +948,9 @@ Do these one at a time, running the full test suite (including `slow`) after eac
   (2 shells, a few angle bins) is therefore dominated by these grids. With 4 processes (the default): **167 s** for the 30 x 20 x 5 grid (738 s serial; this comparison includes the fix of the next paragraph's item, which also changes the cost; the clean
   comparison, same code, 12 x 6 x 3 grid: 49.6 s on one process, 14.5 s on four, 3.4x). Bit for bit the same as one process once the out-of-bounds read of the previous item is fixed
   (without it the grids of one and four processes differed by up to 16% at one p index). Test case in `reg_glauber_parallel`.
+  **Pion grids measured (2026-11-28):** `PionTCross` has the same structure as `RhoTCross` (a `GlauberGridThick` 60 x 20 x 5 built once per shell with `userset`, a `DistMomDistrGrid` 30 x 20 x 5 per angle bin and shell). Carbon, shell 1,
+  pion of 2.7 GeV at 0.3 rad, 25 mb, cold cache: Glauber grid **6.7 s** (1 process) / 1.9 s (4); `DistMomDistrGrid` **534 s** (1 process) / **138 s** (4 processes, 3.9x; the one-process run was running next to the four-process one on a 12-thread machine); the grid files are
+  identical byte for byte. So for the pion too the momentum-distribution grids dominate (about 28% cheaper than the rho, 738 s: fewer grid variants), and #107 speeds them up. One integral of the pion grid stopped at `maxEval` with a huge estimated relative error (10^4, a near-zero integral; not investigated).
 - [x] **Remove the integrators `rombergerN` and `cube_romb`?** (`rombergerN` removed 2026-11-25, #82; `cube_romb` stays) (added 2026-11-23). The author
   remembers the adaptive integrators doing better, especially for multidimensional integrands with
   non-trivial boundaries or cuts inside the integrand. **Benchmark done 2026-11-23
