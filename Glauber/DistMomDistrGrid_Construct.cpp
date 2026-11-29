@@ -68,7 +68,7 @@ void DistMomDistrGrid::constructAllGrids(nucqcd::Rotation & rot){
 	      vector<complex<double> > ret(number_of_Grids,0.);
 	      F.f=DistMomDistrGrid::klaas_distint;
 	      res = numint::cube({integrator, absprec, prec, 2000, maxEval}, mdf, lower, upper, ret, count, 0);
-	      if(abs(ret[i])*prec*0.1>absprec) absprec=abs(ret[i])*prec*0.1;
+	      if(abs(ret[0])*prec*0.1>absprec) absprec=abs(ret[0])*prec*0.1;  // (was ret[i], i the index in p: out of bounds for i >= ret.size(), 2026-11)
 	      for(int l=0;l<number_of_Grids/2;l++){
           rhogrid[l][i][j][k]+=norm(ret[l]);
           rhoctgrid[l][i][j][k]+=norm(ret[l+number_of_Grids/2]);
@@ -173,7 +173,7 @@ void DistMomDistrGrid::constructCtGrid(nucqcd::Rotation & rot){
 	      vector<complex<double> > ret(number_of_Grids/2,0.);
 	      F.f=DistMomDistrGrid::klaas_distint_ct;
 	      res = numint::cube({integrator, absprec, prec, 2000, maxEval}, mdf, lower, upper, ret, count, 0);
-	      if(abs(ret[i])*prec*0.1>absprec) absprec=abs(ret[i])*prec*0.1;
+	      if(abs(ret[0])*prec*0.1>absprec) absprec=abs(ret[0])*prec*0.1;  // (was ret[i], i the index in p: out of bounds for i >= ret.size(), 2026-11)
 	      for(int l=0;l<number_of_Grids/2;l++){
 		rhoctgrid[l][i][j][k]+=norm(ret[l]);
 	      }

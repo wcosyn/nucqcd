@@ -363,6 +363,17 @@ one commit per bug; no `[known-bug]` tests remain.
   maxEval = 10000 without reaching 1e-3 (worst estimated error inf, from integrals that are zero); the PARTONS "Cannot reach
   tolerances" warnings (about 65 MB in 13 minutes, so filter them) were not investigated and the results were not
   compared with the old built-in grid. The numbers of this run have not been checked against a reference.
+- [x] **`DistMomDistrGrid`: out-of-bounds read in the absolute precision (found 2026-11-28, fixed in the same PR).** `constructAllGrids` and
+  `constructCtGrid` raised the absolute precision of the integrals of a grid point with `abs(ret[i])`, where `i` is the index of the point in p (0 .. `pgrid`)
+  and `ret` has `number_of_Grids` (8 for the rho with decay; half of that for the CT-only grid) elements: out of bounds for every p index of 8 or more, i.e. for most of the
+  grid in production (`pgrid` = 30). The value read is whatever lies behind the vector, so the precision of the later integrals of a point (the other m and spin of the
+  nucleon) depended on the memory layout. Found when comparing grids of one and of four processes (the work on the next item): carbon rho, shell 1, 12 x 6 x 3 grid, **one run had 112
+  grid values wrong by up to 16% (all at p index 9, in both the FSI and the FSI+CT grid)**, others none; against a reference with the absolute precision never raised, the
+  fixed code (`ret[0]`, the first FSI grid) agrees to 3e-7 and the old code, in the runs where the garbage was harmless, to 2e-7. **What this affects:** every `Rhogrid.*` cache file computed
+  before this (all rho and pion programs through `RhoTCross`, `PionTCross`, `DistMomDistrGrid`) can hold such points; how many was not measured (a
+  grid takes ~12 min; the layout-dependent garbage makes a run-to-run difference visible only by recomputing). **Delete `share/grids/Rhogrid.*` to recompute.** Results already produced
+  with those grids (the rho transparencies of the paper) were not re-checked. No test covers `DistMomDistrGrid` beyond the plane wave. The index of the value `ret[0]` is a
+  choice (the intent of the code is not documented): the absolute precision of an integral should follow the size of the result, and the first FSI grid is the largest of the variants.
 - [x] **`InclusiveCrossRes`: the FSI part returns exactly 0: not a bug (added 2026-11-25, investigated 2026-11-26).** The resonance model for inclusive
   DIS on the deuteron (W. Cosyn, W. Melnitchouk and M. Sargsian, Phys. Rev. C 89, 014612 (2014)) was archived in
   #82 (`progs/attic/threeres`, not built). It compiles once the stale constructor call
