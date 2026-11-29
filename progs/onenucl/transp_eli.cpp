@@ -15,9 +15,7 @@
 using namespace nucqcd;
 
 std::string getShareDir(){
-    std::stringstream ss;
-    ss << std::getenv("HOME") << "/Code/trunk/share";
-    return ss.str();
+    return nucqcd::share_dir;
 }
 
 double diffcross(MeanFieldNucleusThick& nuc,int level,double pm, double Q2, double omega,double Ebeam){

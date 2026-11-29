@@ -12,7 +12,7 @@ int main(int argc, char *argv[])
 {
   nucqcd::RunLog runlog(argc, argv, {});
   double sigmap[151],sigman[151], beta2p[151], beta2n[151], epsp[151], epsn[151];
-  string homedir="/home/wim/Code/share";
+  string homedir=nucqcd::share_dir;
   for(int i=0;i<=150;i++){
     double logp = 2.5+i*0.01;
     FastParticle::setPionGlauberData(pow(10.,logp), sigmap[i],beta2p[i],epsp[i],sigman[i],beta2n[i],epsn[i],homedir);

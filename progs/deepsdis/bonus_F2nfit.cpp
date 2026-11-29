@@ -65,7 +65,7 @@ void Fcn2(int &npar, double *gin, double &f, double *par, int iflag)
 
 int main(int argc, char *argv[])
 {
-  nucqcd::RunLog runlog(argc, argv, {"offshell set", "q2dep", "pw", "lc", "wf", "strucname"});
+  nucqcd::RunLog runlog(argc, argv, {"offshell set", "q2dep", "pw", "lc", "wf", "strucname", "output directory (optional, default .)"});
 
   int offshellset = atoi(argv[1]);
   bool q2dep = atoi(argv[2]);
@@ -79,7 +79,8 @@ int main(int argc, char *argv[])
   bool pw=atoi(argv[3]);
   
   
-  string outdir="/home/wim/Calculations/Bonus/results/parabfitsApr16/";
+  string outdir=(argc>7)? string(argv[7]) : string(".");  // output directory (optional 7th argument)
+  if(outdir.back()!='/') outdir+="/";
   ofstream generalfile;
   ofstream sumfile;
   generalfile.open(outdir+wf+"."+strucname+".pw"+std::to_string(pw)+
