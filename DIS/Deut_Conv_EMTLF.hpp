@@ -74,7 +74,7 @@ std::vector< double > EMT_conv_real(const double t);
 InterpolatingWavefunction * getWf(){ return &wf;} ///< return deuteron wf object
 
 
-/**
+/*
  * @brief computes nucleon matrix elements for chiral even vector GPDs.  
  * \f$\bar{u}(p') \gamma^+ u(p)/2P^+\f$ etc. for vector GPDs
  * \f$\bar{u}(p') \gamma^+\gamma^5 u(p)/2P^+\f$ etc. for axial GPDs  [Diehl conventions, but shouldn't matter]
@@ -98,57 +98,6 @@ InterpolatingWavefunction * getWf(){ return &wf;} ///< return deuteron wf object
 
 
 private: 
-/**
- * @brief structure needed to carry out the convolution integration, contains parameters and integrandum function
- * 
- */
-struct Ftor_conv {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_z &ret) {
-      Ftor_conv &p = * (Ftor_conv *) param;
-      p.f(ret,x[0],x[1],x[2], *p.emt,p.t,p.pold_in, p.pold_out,p.deltax, p.GFF_A, p.GFF_J, p.GFF_D);
-    }
-    Deut_Conv_EMTLF *emt; ///< EMT object from which this integration is called
-    double t; ///< [MeV^2] momentum transfer squared
-    double scale; ///< [GeV] not used
-    int pold_in; ///< polarization of the initial deuteron (-1, 0, +1)
-    int pold_out; ///< polarization of the final deuteron (-1, 0, +1)
-    double deltax; ///< [MeV] perpendicular component of the momentum transfer, along the x axis
-    double GFF_A; ///< nucleon gravitational form factor A(t)
-    double GFF_J; ///< nucleon gravitational form factor J(t)
-    double GFF_D; ///< nucleon gravitational form factor D(t)
-    /// integrand, see int_k3
-    void (*f)(numint::vector_z & res, double alpha_1, double kperp, double kphi, Deut_Conv_EMTLF &emt,
-              double t, int pold_in, int pold_out,  double deltax, double GFF_A, double GFF_J, double GFF_D);
-      };
-
-
-/**
- * @brief structure needed to carry out the convolution integration, contains parameters and integrandum function
- * 
- */
-struct Ftor_conv_real{
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_d &ret) {
-      Ftor_conv_real &p = * (Ftor_conv_real *) param;
-      p.f(ret,x[0],x[1],x[2], *p.emt,p.t,p.deltax, p.GFF_A, p.GFF_J, p.GFF_D);
-    }
-    Deut_Conv_EMTLF *emt; ///< EMT object from which this integration is called
-    double t; ///< [MeV^2] momentum transfer squared
-    double scale; ///< [GeV] not used
-    double deltax; ///< [MeV] perpendicular component of the momentum transfer, along the x axis
-    double GFF_A; ///< nucleon gravitational form factor A(t)
-    double GFF_J; ///< nucleon gravitational form factor J(t)
-    double GFF_D; ///< nucleon gravitational form factor D(t)
-    /// integrand, see int_k3_real
-    void (*f)(numint::vector_d & res, double alpha_1, double kperp, double kphi, Deut_Conv_EMTLF &emt,
-              double t, double deltax, double GFF_A, double GFF_J, double GFF_D);
-      };
-
-
-
 /**
  * @brief integrandum for the convolution integral, integration variables are alpha and k_perp of the initial nucleon
  * 

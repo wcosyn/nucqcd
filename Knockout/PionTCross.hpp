@@ -95,27 +95,6 @@ private:
    */
   void getMomdistr(double *results, double prho, double thetarho, double t, int shell, 
 			    double pm, double pmcostheta, double pmphi);
-   /*! struct that is used for integrators (clean ones)*/
-  struct Ftor_pion {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,4> &x, void *param, numint::vector_d &ret) {
-      Ftor_pion &p = * (Ftor_pion *) param;
-      p.f(ret,x[0],x[1],x[2],x[3],*p.cross,p.Ebeam,p.theta_e);
-    }
-    PionTCross *cross;/*!< pointer to the class object where the integration is performed */
-    double Ebeam;/*!< [GeV] Beam energy */
-    double theta_e; /*!<[rad] scattered electron angle w beam */
-    /*! integrandum 
-    * \param res results
-    * \param Eout scattered electron energy
-    * \param pm first integration variable
-    * \param costheta second integration variable
-    * \param phi third integration variable
-    * \param cross the PionTCross instance
-    */
-    void (*f)(numint::vector_d & res, double Eout, double pm, double costheta, double phi, PionTCross & cross, double Ebeam, double theta_e);
-  };
   /*! integrandum function (clean ones)*/
   static void dist_momdistr_integral(numint::vector_d & res, double Eout, double pm, double costheta, double phi, PionTCross & cross, double Ebeam, double theta_e);
   

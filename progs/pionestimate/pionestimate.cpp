@@ -18,6 +18,7 @@ using namespace std;
 #include <Knockout/EMQECross.hpp>
 #include <Tools/Core/Rotation.hpp>
 #include <Glauber/DistMomDistrGrid.hpp>
+#include <Integrator/numint/cube.hpp>
 using namespace nucqcd;
 
 //run ./pionestimate [nucleus] [one doublepion=0, two pions=1] [homedir] 
@@ -118,42 +119,22 @@ int main(int argc, char *argv[])
     }
   }
   
-    struct Ftor_grid {
-
-      /*! integrandum function */
-      static void exec(const numint::array<double,3> &x, void *param, numint::vector_d &ret) {
-	Ftor_grid &p = * (Ftor_grid *) param;
-	p.f(ret,x[0],x[1],x[2],p.pgrid,p.shells);
-      }
-      DistMomDistrGrid **pgrid;/*!< pointer to the grid where the integration is performed */
-      int shells;
-      /*! integrandum 
-      * \param res results
-      * \param pm first integration variable
-      * \param costheta second integration variable
-      * \param phi third integration variable
-      * \param pgrid the DistMomDistrGrid instance
-      */
-      void (*f)(numint::vector_d & res, double pm, double costheta, double phi, DistMomDistrGrid **pgrid, int totshells);
-    };
+    
     int res=90;
     unsigned count=0;
     numint::vector_d ret(1,0.);
     numint::array<double,3> lower = {{0.,-1.,0.}};
     numint::array<double,3> upper = {{300.,1.,2.*PI}};
     
-    Ftor_grid F;
-    F.pgrid = pgrid;
-    F.shells=nucl.getTotalLevels();
-    numint::mdfunction<numint::vector_d,3> mdf;
-    mdf.func = &Ftor_grid::exec;
-    mdf.param = &F;
-    F.f=intpm_pw;
+    const int shells=nucl.getTotalLevels();
+    auto integrand_pw = [&](const numint::array<double,3> &x, numint::vector_d &out) { intpm_pw(out,x[0],x[1],x[2],pgrid,shells); };
+    auto mdf = numint::make_mdfunction<numint::vector_d,3>(integrand_pw);
     res = numint::cube_adaptive(mdf,lower,upper,1.E-12,1.E-03,2E02,20000,ret,count,0);
     cout << res << " " << count << endl;
     numint::vector_d ret2(1,0.);
-    F.f=intpm;
-    res = numint::cube_adaptive(mdf,lower,upper,1.E-12,1.E-03,2E02,20000,ret2,count,0);
+    auto integrand = [&](const numint::array<double,3> &x, numint::vector_d &out) { intpm(out,x[0],x[1],x[2],pgrid,shells); };
+    auto mdf2 = numint::make_mdfunction<numint::vector_d,3>(integrand);
+    res = numint::cube_adaptive(mdf2,lower,upper,1.E-12,1.E-03,2E02,20000,ret2,count,0);
     cout << res << " " << count << endl << endl;
     
     cout << ret2[0]/ret[0] << endl;

@@ -6,6 +6,7 @@
 #include <Tools/StructureFunctions/LHAPDFStructure.hpp>
 #include <cassert>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 
 namespace nucqcd {
 
@@ -65,17 +66,11 @@ TransGPD_set GPD_T_Nucl_grid::getTransGPDSet(const double x, const double xi, co
 TransGPD_set GPD_T_Nucl_grid::getGK_param(const double x, const double xi, const double t, const double scale){
 
     if(fabs(x)>1.) return TransGPD_set(0.,0.,0.,0.);
-    GPD_T_Nucl_grid::Ftor_doubledistr F;
-    F.x=x;
-    F.xi=xi;
-    F.t=t;
-    F.scale=scale;
-    F.gpdobject=this;
-    numint::mdfunction<numint::vector_d,1> mdf;
-    mdf.func = &Ftor_doubledistr::exec;
-    mdf.param = &F;
+    auto integrand = [&](const numint::array<double,1> &rho, numint::vector_d &out) {
+        GPD_T_Nucl_grid::DD_int_rho(out,rho[0],x,xi,t,scale,*this);
+    };
+    auto mdf = numint::make_mdfunction<numint::vector_d,1>(integrand);
     numint::vector_d ret(4,0.);
-    F.f=GPD_T_Nucl_grid::DD_int_rho;
     double low=0.,hi=1.;
     if(xi>=0.){
         low=max(0.,(x-xi)/(1.-xi));

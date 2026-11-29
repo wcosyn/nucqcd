@@ -36,15 +36,9 @@ double InclusiveCross::calc_F2Dinc(double Q2,double x){
 //   return 2.*PI*2.*massi/nucqcd::mass_d*result;
   numint::array<double,2> lower = {{0.,-1.}};
   numint::array<double,2> upper = {{1.E03,1.}};
-  InclusiveCross::Ftor_planewave F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  numint::mdfunction<numint::vector_d,2> mdf;
-  mdf.func = &Ftor_planewave::exec;
-  mdf.param = &F;
+  auto integrand = [&](const numint::array<double,2> &xv, numint::vector_d &out) { InclusiveCross::planewave_int(out,xv[0],xv[1],*this,Q2,x,0.); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,2>(integrand);
   numint::vector_d ret(1,0.);
-  F.f=InclusiveCross::planewave_int;
   int res=90;
   unsigned count=0;
 //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);
@@ -86,16 +80,9 @@ void InclusiveCross::calc_Azzinc(double &Azz, double &cross, double Q2,double x,
 //   return 2.*PI*2.*massi/nucqcd::mass_d*result;
   numint::array<double,2> lower = {{0.,-1.}};
   numint::array<double,2> upper = {{1.E03,1.}};
-  InclusiveCross::Ftor_planewave F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  F.thetapol=thetapol;
-  numint::mdfunction<numint::vector_d,2> mdf;
-  mdf.func = &Ftor_planewave::exec;
-  mdf.param = &F;
+  auto integrand = [&](const numint::array<double,2> &xv, numint::vector_d &out) { InclusiveCross::Azzplanewave_int(out,xv[0],xv[1],*this,Q2,x,thetapol); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,2>(integrand);
   numint::vector_d ret(2,0.);
-  F.f=InclusiveCross::Azzplanewave_int;
   int res=90;
   unsigned count=0;
 //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);
@@ -174,17 +161,12 @@ void InclusiveCross::calc_F2DincFSI(double &fsi1, double &fsi2, double Q2,double
   fsi1=fsi2=0.;
   numint::array<double,4> lower = {{0.,-1.,0.,0.}};
   numint::array<double,4> upper = {{1.E03,1.,1.E03,2.*PI}};
-  InclusiveCross::Ftor_FSI F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  numint::mdfunction<numint::vector_d,4> mdf;
-  mdf.func = &Ftor_FSI::exec;
-  mdf.param = &F;
+  size_t cur_it=0, cur_it2=0; //current resonance iterators, set in the loop below
+  auto integrand = [&](const numint::array<double,4> &xv, numint::vector_d &out) { InclusiveCross::FSI_int(out,xv[0],xv[1],xv[2],xv[3],*this,Q2,x,0.,cur_it,cur_it2); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,4>(integrand);
   numint::vector_d ret(2,0.);
-  F.f=InclusiveCross::FSI_int;
   for(size_t it=0; it<resonances.size(); it++){
-    F.it=it;
+    cur_it=it;
   int res=90;
     unsigned count=0;
   //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);
@@ -294,18 +276,12 @@ void InclusiveCross::calc_AzzincFSI(double &Azz1, double &Azz2, double &fsi1, do
   Azz1=Azz2=fsi1=fsi2=0.;
   numint::array<double,4> lower = {{0.,-1.,0.,0.}};
   numint::array<double,4> upper = {{1.E03,1.,1.E03,2.*PI}};
-  InclusiveCross::Ftor_FSI F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  F.thetapol=thetapol;
-  numint::mdfunction<numint::vector_d,4> mdf;
-  mdf.func = &Ftor_FSI::exec;
-  mdf.param = &F;
+  size_t cur_it=0, cur_it2=0; //current resonance iterators, set in the loop below
+  auto integrand = [&](const numint::array<double,4> &xv, numint::vector_d &out) { InclusiveCross::AzzFSI_int(out,xv[0],xv[1],xv[2],xv[3],*this,Q2,x,thetapol,cur_it,cur_it2); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,4>(integrand);
   numint::vector_d ret(4,0.);
-  F.f=InclusiveCross::AzzFSI_int;
   for(size_t it=0; it<resonances.size(); it++){
-    F.it=it;
+    cur_it=it;
   int res=90;
     unsigned count=0;
   //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);

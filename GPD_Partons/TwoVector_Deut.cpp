@@ -3,6 +3,7 @@
 #include <Tools/Core/constants.hpp>
 #include <cassert>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 #include <cmath>
 
 namespace nucqcd {
@@ -76,31 +77,21 @@ void TwoVector_Deut::getCross_twovector(std::vector<double> & results, const dou
     mandelstam_t*=1.1;
 
 
-    Ftor_2vector_general F;
-    F.xi=xi;
-    F.mandelstam_t=mandelstam_t;
-    F.scale=scale;
-    F.Qsq=Q2;
-    F.psq=psq;
-    F.omegapol = omegapol;
-    F.gammapol = gammapol;
-    F.T_model = T_model;
-    F.pobj=this;
-    
-    numint::mdfunction<numint::vector_z,2> mdf;
-    mdf.func = &Ftor_2vector_general::exec;
-    mdf.param = &F;
+    int helampindex=0; //set in the loop below
+    auto integrand = [&](const numint::array<double,2> &x, numint::vector_z &out) {
+        integrandum_omega_general(out,x[0],x[1],xi,mandelstam_t,scale,psq,Q2,helampindex,omegapol,gammapol,T_model,*this);
+    };
+    auto mdf = numint::make_mdfunction<numint::vector_z,2>(integrand);
 
     numint::array<double,2> lower = {{0.,0.}};
     numint::array<double,2> upper = {{0.5,1.}};  // symmetry in u exploited to simplify integrand!
 
     //gamma_T calculation
-    F.f=integrandum_omega_general;
     unsigned count=0;
     results = vector<double>(2,0.);
     // integration over u and z
     for(int helamps=0;helamps<=helampmax;helamps++){
-        F.helampindex=helamps;
+        helampindex=helamps;
 
         std::vector<complex<double> > integral(2,0.); //integrandum result array
         numint::cube_adaptive(mdf,lower,upper,1.E-08,1.E-03,1E02,2E05,integral,count,0);

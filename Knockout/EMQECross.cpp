@@ -429,23 +429,12 @@ void EMQECross::getDensr(std::vector<double> &densr, const Kinematics2to2 &tk, c
 
   numint::array<double,2> lower = {{-1.,0.}};
   numint::array<double,2> upper = {{1.,2.*PI}};
-  EMQECross::Ftor_densr F;
-  F.cross = this;
-  F.total = total;
-  F.grid = grid;
-  F.pm = pm;
-  F.spinorup = spinoroutup;
-  F.spinordown = spinoroutdown;
-  F.r = r;
-  F.phid=phid;
-  F.shell = shellindex;
-  numint::mdfunction<numint::vector_d,2> mdf;
-  mdf.func = &Ftor_densr::exec;
-  mdf.param = &F;
+  auto integrand = [&](const numint::array<double,2> &x, numint::vector_d &out) {
+    EMQECross::klaas_densr(out, x[0], x[1], *this, total, grid, pm, spinoroutdown, spinoroutup, phid, r, shellindex);
+  };
   densr = vector<double>(total,0.);
-  F.f=EMQECross::klaas_densr;
 
-  res = numint::cube({integrator, 1.E-08, prec, 100, maxEval}, mdf, lower, upper, densr, count, 0);
+  res = numint::cube({integrator, 1.E-08, prec, 100, maxEval}, integrand, lower, upper, densr, count, 0);
   
   delete grid;
   for(int i=0;i<2*abs(getPnucl()->getKappas()[shellindex]);i++) delete [] phid[i];
@@ -520,24 +509,12 @@ void EMQECross::getDensr_ctheta(std::vector<double> &densr, const Kinematics2to2
 
   numint::array<double,1> lower = {{0.}};
   numint::array<double,1> upper = {{2.*PI}};
-  EMQECross::Ftor_densr_ctheta F;
-  F.cross = this;
-  F.total = total;
-  F.grid = grid;
-  F.pm = pm;
-  F.spinorup = spinoroutup;
-  F.spinordown = spinoroutdown;
-  F.r = r;
-  F.ctheta=denscostheta;
-  F.phid=phid;
-  F.shell = shellindex;
-  numint::mdfunction<numint::vector_d,1> mdf;
-  mdf.func = &Ftor_densr_ctheta::exec;
-  mdf.param = &F;
+  auto integrand = [&](const numint::array<double,1> &x, numint::vector_d &out) {
+    EMQECross::klaas_densr_ctheta(out, x[0], *this, total, grid, pm, spinoroutdown, spinoroutup, phid, r, denscostheta, shellindex);
+  };
   densr = vector<double>(total,0.);
-  F.f=EMQECross::klaas_densr_ctheta;
 
-  res = numint::cube({integrator, 1.E-08, prec, 100, maxEval}, mdf, lower, upper, densr, count, 0);
+  res = numint::cube({integrator, 1.E-08, prec, 100, maxEval}, integrand, lower, upper, densr, count, 0);
   
   delete grid;
   for(int i=0;i<2*abs(getPnucl()->getKappas()[shellindex]);i++) delete [] phid[i];
@@ -606,21 +583,12 @@ void EMQECross::getPhid(std::vector<complex<double> > &phid, const Kinematics2to
 
   numint::array<double,3> lower = {{0.,-1.,0.}};
   numint::array<double,3> upper = {{pnucl->getRange(),1.,2.*PI}};
-  EMQECross::Ftor_phid F;
-  F.cross = this;
-  F.total = total;
-  F.grid = grid;
-  F.pm = pm;
-  F.spinor = spinorout;
-  F.shell = shellindex;
-  F.m = m;
-  numint::mdfunction<numint::vector_z,3> mdf;
-  mdf.func = &Ftor_phid::exec;
-  mdf.param = &F;
+  auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) {
+    EMQECross::klaas_phid(out, x[0], x[1], x[2], *this, total, grid, pm, spinorout, shellindex, m);
+  };
   phid = vector<complex<double> >(total,0.);
-  F.f=EMQECross::klaas_phid;
 
-  res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, mdf, lower, upper, phid, count, 0);
+  res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, integrand, lower, upper, phid, count, 0);
   
   delete grid;
 

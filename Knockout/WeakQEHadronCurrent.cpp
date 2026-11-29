@@ -172,16 +172,11 @@ void WeakQEHadronCurrent::getMatrixEl(Kinematics2to2 &tk, Matrix<2,4> & matrixel
 
   numint::array<double,3> lower = {{0.,-1.,0.}};
   numint::array<double,3> upper = {{pnucl->getRange(),1.,2.*PI}};
-  WeakQEHadronCurrent::Ftor_one F;
-  F.model = this;
-  F.SRC = SRC;
-  F.pw = pw;
-  numint::mdfunction<numint::vector_z,3> mdf;
-  mdf.func = &Ftor_one::exec;
-  mdf.param = &F;
+  auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) {
+    WeakQEHadronCurrent::klaas_one_amp(out, x[0], x[1], x[2], *this, SRC, pw);
+  };
   numint::vector_z ret(16,0.);
-  F.f=WeakQEHadronCurrent::klaas_one_amp;
-  res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, mdf, lower, upper, ret, count, 0);
+  res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, integrand, lower, upper, ret, count, 0);
   if(CT){
     for(int j=0;j<2;++j){
 	for(int i=0;i<4;i++) matrixel(j,i)=ret[j*8+2*i+1];
@@ -257,16 +252,11 @@ void WeakQEHadronCurrent::getAllMatrixElMult(Kinematics2to2 &tk, Matrix<2,4> *ma
 
 	numint::array<double,3> lower = {{0.,-1.,0.}};
 	numint::array<double,3> upper = {{pnucl->getRange(),1.,2.*PI}};
-	WeakQEHadronCurrent::Ftor_one F;
-	F.model = this;
-	F.SRC = thick;
-	F.pw = total;
-	numint::mdfunction<numint::vector_z,3> mdf;
-	mdf.func = &Ftor_one::exec;
-	mdf.param = &F;
+	auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) {
+	  WeakQEHadronCurrent::klaas_mult_amp(out, x[0], x[1], x[2], *this, thick, total);
+	};
 	numint::vector_z ret(total,0.);
-	F.f=WeakQEHadronCurrent::klaas_mult_amp;
-	res = numint::cube({integrator, 1.E-08, prec, 1000, 2000000}, mdf, lower, upper, ret, count, 0);
+	res = numint::cube({integrator, 1.E-08, prec, 1000, 2000000}, integrand, lower, upper, ret, count, 0);
 	for(int k=0;k<total;++k) matrixel[k](spinout,photopol) = ret[k];
 //       cout << shellindex << " " << m << " " << spinout << " " << photopol << " " << matrixel[0](spinout,photopol) << 
 // 	" " << matrixel[1](spinout,photopol) << " " << matrixel[total-1](spinout,photopol) << " " << res << " " << count << endl;
@@ -345,18 +335,13 @@ void WeakQEHadronCurrent::getAllMatrixEl(Kinematics2to2 &tk, Matrix<2,4> *matrix
 
     numint::array<double,3> lower = {{0.,-1.,0.}};
     numint::array<double,3> upper = {{pnucl->getRange(),1.,2.*PI}};
-    WeakQEHadronCurrent::Ftor_one F;
-    F.model = this;
-    F.SRC = thick;
-    F.pw = total;
-    numint::mdfunction<numint::vector_z,3> mdf;
-    mdf.func = &Ftor_one::exec;
-    mdf.param = &F;
+    auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) {
+      WeakQEHadronCurrent::klaas_all_amp(out, x[0], x[1], x[2], *this, thick, total);
+    };
     numint::vector_z ret(total*8,0.);
-    F.f=WeakQEHadronCurrent::klaas_all_amp;
 
 
-    res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, mdf, lower, upper, ret, count, 0);
+    res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, integrand, lower, upper, ret, count, 0);
     for(int k=0;k<total;++k){
 	for(int j=0;j<2;++j){
 	  for(int i=0;i<4;i++) matrixel[k](j,i)=ret[j*total*4+total*i+k];
@@ -379,30 +364,17 @@ void WeakQEHadronCurrent::getAllMatrixEl(Kinematics2to2 &tk, Matrix<2,4> *matrix
 
     numint::array<double,3> lower = {{0.,-1.,0.}};
     numint::array<double,3> upper = {{pnucl->getRange(),1.,2.*PI}};
-    WeakQEHadronCurrent::Ftor_medium F;
-    F.model = this;
-    F.thick = thick;
-    F.total = total;
-    F.spindown=Spinor::Bar(Spinor(pf,tk.GetHyperonMass(),
+    Matrix<1,4> spindown=Spinor::Bar(Spinor(pf,tk.GetHyperonMass(),
 				      Spinor::Polarization(0.,0.,Spinor::Polarization::kDown),Spinor::kUnity));
-    F.spinup=Spinor::Bar(Spinor(pf,tk.GetHyperonMass(),
+    Matrix<1,4> spinup=Spinor::Bar(Spinor(pf,tk.GetHyperonMass(),
 				    Spinor::Polarization(0.,0.,Spinor::Polarization::kUp),Spinor::kUnity));
-    F.medium=medium;
-    F.current=current;
-    F.q=q;
-    F.pi=pi;
-    F.pf=pf;
-    F.polmin=polVectorMin;
-    F.polplus=polVectorPlus;
-    F.pol0=polVector0;
-    F.polz=polVectorz;
-    numint::mdfunction<numint::vector_z,3> mdf;
-    mdf.func = &Ftor_medium::exec;
-    mdf.param = &F;
+    auto integrand = [&](const numint::array<double,3> &x, numint::vector_z &out) {
+      WeakQEHadronCurrent::klaas_all_amp_medium(out, x[0], x[1], x[2], *this, thick, total, spinup, spindown, medium, q, pi, pf,
+						polVectorMin, polVectorPlus, polVector0, polVectorz, current);
+    };
     numint::vector_z ret(total*8,0.);
-    F.f=WeakQEHadronCurrent::klaas_all_amp_medium;
 
-    res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, mdf, lower, upper, ret, count, 0);
+    res = numint::cube({integrator, 1.E-08, prec, 1000, maxEval}, integrand, lower, upper, ret, count, 0);
     for(int k=0;k<total;++k){
 	for(int j=0;j<2;++j){
 	  for(int i=0;i<4;i++) matrixel[k](j,i)=ret[j*total*4+total*i+k];

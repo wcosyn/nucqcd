@@ -25,6 +25,7 @@ using namespace std;
 #include <Tools/Kinematics/LeptonKinematics.hpp>
 #include <Knockout/WeakQECross.hpp>
 #include <Tools/Core/Utilfunctions.hpp>
+#include <Integrator/numint/cube.hpp>
 using namespace nucqcd;
 
 //starts at E=25 MeV with a delta of 25 MeV
@@ -276,24 +277,7 @@ const double MiniBooNE_neut_flux_norm[] = {
 
 
   //integration struct
-struct Ftor {
 
-  static void exec(const numint::array<double,4> &x, void *param, numint::vector_d &ret) {
-    Ftor &p = * (Ftor *) param;
-    p.f(ret,x[0],x[1],x[2],x[3],*p.pObs,*p.pNucleus,*p.lepton,p.current,p.cthmax);
-  }
-  WeakQECross *pObs;
-  MeanFieldNucleusThick *pNucleus;
-  LeptonKinematics *lepton;
-//   double E_out;
-//   double costhetamu;
-  int current;
-  double *cthmax;
-  void (*f)(numint::vector_d &, double E_out, double costhetamu, double Ein, double costhetacm,
-	    WeakQECross& pObs, MeanFieldNucleusThick &pNucleus, LeptonKinematics &lepton,
-	    int current, double *cthmax);
-
-};
 
 
 //determine boundaries of kinematics
@@ -511,23 +495,15 @@ int main(int argc, char *argv[])
   
  
   //initialize object
-  Ftor F;
-  F.pObs = &obs;
-  F.pNucleus = &Nucleus;
-  F.lepton=lepton;
-  F.current=current;
-  F.cthmax=cthmax;
 
-  numint::mdfunction<numint::vector_d,4> mdf;
-  mdf.func = &Ftor::exec;
-  mdf.param = &F;
 
   unsigned neval = 0;
   numint::array<double,4> lower = {{E_out_min,costhetamu_min,E_low,min}};
   numint::array<double,4> upper = {{E_out_max, costhetamu_max,E_high,max}};
   
   
-  F.f=adap_intPm;
+  auto integrand = [&](const numint::array<double,4> &x, numint::vector_d &out) { adap_intPm(out,x[0],x[1],x[2],x[3],obs,Nucleus,(*lepton),current,cthmax); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,4>(integrand);
   unsigned count=0;
   if(!fluxintegrator) numint::cube_romb(mdf,lower,upper,1.E-20,1.E-03,avgcross,count,0);
   else numint::cube_adaptive(mdf,lower,upper,1.E-20,1.E-03,2E02,1E05,avgcross,count,0);

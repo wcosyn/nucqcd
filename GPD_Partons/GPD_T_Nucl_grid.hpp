@@ -64,26 +64,6 @@ TransGPD_set getTransGPDSet(const double x, const double xi, const double t, con
 private:
 
 /**
- * @brief structure used for integration appearing in GK model GPDs
- * 
- */
-struct Ftor_doubledistr {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,1> &rho, void *param, numint::vector_d &ret) {
-      Ftor_doubledistr &p = * (Ftor_doubledistr *) param;
-      p.f(ret,rho[0],p.x,p.xi,p.t, p.scale, *p.gpdobject);
-    }
-    double t; ///< [MeV^2] momentum transfer
-    double x; ///< avg parton momentum fraction
-    double xi; ///< skewness
-    double scale; ///< [GeV] factorization = renorm scale
-    GPD_T_Nucl_grid* gpdobject; ///< GPD object
-
-    void (*f)(numint::vector_d & result, double rho, double x, double xi, double t, double scale, GPD_T_Nucl_grid &gpdobject);
-      };
-
-/**
  * @brief integral of double distribution to obtain transversity GPD according to GK prescription [EPJA 47:112 Eq 14]
  * 
  * @param res [0] H_T^d, [1] H_T^u, [2] \bar{E}_T^d, [3] \bar{E}_T^u

@@ -86,31 +86,6 @@ void getCross_twovector(std::vector<double> & results, const double scale, const
 private:
 
 
-struct Ftor_2vector_general {
-
-  static void exec(const numint::array<double,2> &x, void *param, numint::vector_z &ret) {
-    Ftor_2vector_general &p = * (Ftor_2vector_general *) param;
-    p.f(ret,x[0],x[1], p.xi, p.mandelstam_t, p.scale, p.psq, p.Qsq, p.helampindex, p.omegapol,  p.gammapol, p.T_model, *p.pobj);
-  }
-  double xi; ///< [] skewness
-  double mandelstam_t; ///< [GeV^2] momentum transfer, taken at t_min for now
-  double scale; ///< [GeV] factorization = renormalization scale
-  double psq; ///< [GeV^2] pomeron hard scale
-  double Qsq; ///< [GeV^2] virtual photon 4mom squared
-  int helampindex; /// [] index of the helicity amplitude
-  TwoVector_Deut::Omega_pol omegapol; ///< [krhoL/krhoT] long/transverse rho polarization
-  TwoVector_Deut::Photon_pol gammapol; ///< [kgammaL/kgammaT] long/transverse photon polarization
-  int T_model; ///< diff implementations of Htilde_T
-  TwoVector_Deut* pobj;
-   /**
-   * @brief integration function, integration over u and z from DA's, see Enberg et al paper EPJC47 87-94
-   * 
-   */
-  void (*f)(numint::vector_z &, const double u, const double z, double xi, double mandelstam_t, double scale, double psq, double Qsq, 
-            int helampindex, TwoVector_Deut::Omega_pol rhopol, TwoVector_Deut::Photon_pol gammapol, int T_model, TwoVector_Deut& twovector);
-
-};
-
 /**
  * @brief  integrandum in u and z for amplitude, all cases
  * 

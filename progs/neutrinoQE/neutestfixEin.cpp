@@ -22,36 +22,13 @@ using namespace std;
 #include <Tools/Core/Utilfunctions.hpp>
 //headers for integration 
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 using namespace nucqcd;
 
 
 
   //integration struct
-struct Ftor {
 
-  static void exec(const numint::array<double,1> &x, void *param, numint::vector_d &ret) {
-    Ftor &p = * (Ftor *) param;
-    p.f(ret,x[0],*p.pObs,*p.pNucleus,*p.lepton,p.E_out,p.costhetamu,p.current,p.cthmax,p.E_in,
-      p.max_initial_nucl_mom,p.min_final_nucl_mom,p.pw,p.maxEvalweakamp);
-  }
-  WeakQECross *pObs;
-  MeanFieldNucleusThick *pNucleus;
-  LeptonKinematics *lepton;
-  double E_out;
-  double costhetamu;
-  int current;
-  double *cthmax;
-  double E_in;
-  double max_initial_nucl_mom;
-  double min_final_nucl_mom;
-  int pw;
-  int maxEvalweakamp;
-  void (*f)(numint::vector_d &, double costhetacm,
-	    WeakQECross& pObs, MeanFieldNucleusThick &pNucleus, LeptonKinematics &lepton,
-	double E_out, double costhetamu, int current, double *cthmax, double E_in,
-	 double max_initial_nucl_mom, double min_final_nucl_mom, int pw, int maxEvalweakamp);
-
-};
 
 
 //determine boundaries of kinematics
@@ -139,30 +116,15 @@ int main(int argc, char *argv[])
   
   
   //initialize object
-    Ftor F;
-    F.pObs = &obs;
-    F.pNucleus = &Nucleus;
-    F.lepton=lepton;
-    F.E_out=E_out;
-    F.costhetamu=costhetamu;
-    F.current=current;
-    F.cthmax=cthmax;
-    F.E_in=E_in;
-    F.min_final_nucl_mom=min_final_nucl_mom;
-    F.max_initial_nucl_mom=max_initial_nucl_mom;
-    F.pw=pw;
-    F.maxEvalweakamp=maxEval;
 
-    numint::mdfunction<numint::vector_d,1> mdf;
-    mdf.func = &Ftor::exec;
-    mdf.param = &F;
 
     unsigned neval = 0;
     numint::array<double,1> lower = {{min}};
     numint::array<double,1> upper = {{max}};
     
     
-    F.f=adap_intPm;
+    auto integrand = [&](const numint::array<double,1> &x, numint::vector_d &out) { adap_intPm(out,x[0],obs,Nucleus,(*lepton),E_out,costhetamu,current,cthmax,E_in, max_initial_nucl_mom,min_final_nucl_mom,pw,maxEval); };
+    auto mdf = numint::make_mdfunction<numint::vector_d,1>(integrand);
     unsigned count=0;
     if(!fluxintegrator) numint::cube_romb(mdf,lower,upper,1.E-25,1.E-02,avgcross,count,0); //1.E-20,1.E-03
     else numint::cube_adaptive(mdf,lower,upper,1.E-25,1.E-02,2E02,2E04,avgcross,count,0);

@@ -16,6 +16,7 @@
 #include <Tools/StructureFunctions/DeuteronStructure.hpp>
 #include <Tools/WaveFunctions/Deuteron.hpp>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 
 namespace nucqcd {
 
@@ -260,29 +261,6 @@ private:
   
   static double sigmaparam(double W_sq, double Q2)  ;
   
-  /*! struct that is used for integrators plane wave ones*/
-  struct Ftor_planewave {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,2> &x, void *param, numint::vector_d &ret) {
-      Ftor_planewave &p = * (Ftor_planewave *) param;
-      p.f(ret,x[0],x[1],*p.cross,p.Q2,p.x,p.thetapol);
-    }
-    InclusiveCross *cross;/*!< pointer to InclusiveCross instance that contains all */
-    double Q2; /*!< [MeV^2] momentum transfer */
-    double x; /*!< [] Bjorken x */
-    double thetapol; /*!< [rad] angle between q vector and deuteron polarization */
-    /*! integrandum 
-    * \param res results
-    * \param pnorm first integration variable
-    * \param costheta second integration variable
-    * \param cross instance of InclusiveCross where we perform the integration on
-    * \param Q2 [MeV^2] momentum transfer 
-    * \param x [] Bjorken x
-    * \param thetapol [rad] angle between q vector and deuteron polarization 
-    */
-    void (*f)(numint::vector_d & res, double pnorm, double costheta, InclusiveCross& cross, double Q2, double x, double thetapol);
-  };
   
    /*! integrandum function (clean ones), Eq (19) of the paper
     * \param results results
@@ -308,37 +286,6 @@ private:
 			    InclusiveCross& cross, double Q2, double x, double thetapol);
  
   
-  /*! struct that is used for integrators fsi on- and off-shell ones*/
-  struct Ftor_FSI {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,4> &x, void *param, numint::vector_d &ret) {
-      Ftor_FSI &p = * (Ftor_FSI *) param;
-      p.f(ret,x[0],x[1],x[2],x[3],*p.cross,p.Q2,p.x,p.thetapol, p.it,p.it2);
-    }
-    InclusiveCross *cross;/*!< pointer to InclusiveCross instance that contains all */
-    double Q2; /*!< [MeV^2] momentum transfer */
-    double x; /*!< [] Bjorken x */
-    double thetapol; /*!< [rad] angle between q vector and deuteron polarization */
-
-    size_t it; /*!< iterator for resonance */
-    size_t it2; /*!< iterator for resonance */
-    /*! integrandum 
-    * \param res results
-    * \param pnorm first integration variable
-    * \param costheta second integration variable
-    * \param qt [MeV] norm of transverse momentum transfer in FSI
-    * \param qphi [] radial angle of transverse momentum transfer in FSI
-    * \param cross instance of  InclusiveCross object we perform the integration on
-    * \param Q2 [MeV^2] momentum transfer 
-    * \param x [] Bjorken x
-    * \param thetapol [rad] angle between q vector and deuteron polarization 
-    * \param it iterator for initial resonance
-    * \param it2 iterator for final resonance (taken equal to it in our approach, diagonal)
-    */
-    void (*f)(numint::vector_d & res, double pnorm, double costheta, double qt, double qphi, InclusiveCross& cross, 
-	      double Q2, double x, double thetapol, size_t it, size_t it2);
-  };
   
    /*! integrandum function for on-shell contribution to the FSI amplitude (Eq. (30) of the paper)
     * \param results results
@@ -402,38 +349,6 @@ private:
   static void AzzFSI_int_off(numint::vector_d & results, double prt, double W, double qt, 
 		      double qphi, InclusiveCross& cross, double Q2, double x, double thetapol, size_t it, size_t it2);
  
-  /*! struct that is used for integrators fsi on- and off-shell ones for a DIS broad resonance distribution*/
-  struct Ftor_FSI_distr {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,5> &x, void *param, numint::vector_d &ret) {
-      Ftor_FSI_distr &p = * (Ftor_FSI_distr *) param;
-      p.f(ret,x[0],x[1],x[2],x[3],x[4],*p.cross,p.Q2,p.x,p.it,p.it2,p.centrals,p.widths);
-    }
-    InclusiveCross *cross;/*!< pointer to InclusiveCross instance that contains all */
-    double Q2; /*!< [MeV^2] momentum transfer */
-    double x; /*!< [] Bjorken x */
-    size_t it; /*!< iterator for resonance */
-    size_t it2; /*!< iterator for resonance */
-    std::vector<double> centrals; /*!< [MeV] central value of resonance */
-    std::vector<double> widths; /*!< [MeV] width of broad resonance*/
-    /*! integrandum 
-    * \param [out] res results
-    * \param pnorm first integration variable
-    * \param costheta second integration variable
-    * \param qt [MeV] norm of transverse momentum transfer in FSI
-    * \param qphi [] radial angle of transverse momentum transfer in FSI
-    * \param cross instance of  InclusiveCross object we perform the integration on
-    * \param Q2 [MeV^2] momentum transfer 
-    * \param x [] Bjorken x
-    * \param it iterator for initial resonance
-    * \param it2 iterator for final resonance (taken equal to it in our approach, diagonal)
-    * \param [in] centrals[MeV] central value of broad resonance
-    * \param [in] widths [MeV] width of broad resonance, Gaussian shape assumed
-    */
-    void (*f)(numint::vector_d & res, double mass, double pnorm, double costheta, double qt, double qphi, InclusiveCross& cross, 
-	      double Q2, double x, size_t it, size_t it2,  std::vector<double> &centrals, std::vector<double> &widths);
-  };
 
    /*! integrandum function for on-shell contribution to the FSI amplitude with a broad resonance,
     * Gaussian shape for the distribution

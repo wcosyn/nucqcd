@@ -11,6 +11,7 @@ using namespace std;
 #include <Tools/Core/RunLog.hpp>
 #include <vector>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 #include <gsl/gsl_sf_bessel.h>
 using namespace nucqcd;
 
@@ -26,18 +27,7 @@ int main(int argc, char *argv[])
   
   MeanFieldNucleusThick Nucleus(nucleus,homedir);
  //   cout << max << endl;
-  struct Ftor {
-
-    static void exec(const numint::array<double,1> &x, void *param, numint::vector_z &ret) {
-      Ftor &p = * (Ftor *) param;
-      p.f(ret,x[0],p.pNucleus,p.shell,p.p);
-    }
-    MeanFieldNucleusThick *pNucleus;
-    int shell;
-    double p;
-    void (*f)(numint::vector_z &, double r, MeanFieldNucleusThick *pNucleus, int shell, double p);
-
-  };
+  
   vector<complex<double> > FT;
   double k=0.;
   for(int i=0;i<40;i++){
@@ -46,20 +36,14 @@ int main(int argc, char *argv[])
     double p=0.05*i*nucqcd::hbarc;
     cout << 0.05*i << " ";
     for(int shell=0;shell < Nucleus.getTotalLevels() ; shell++){
-	Ftor F;
-	F.pNucleus = &Nucleus;
-	F.shell=shell;
-	F.p=p;
-	numint::mdfunction<numint::vector_z,1> mdf;
-	mdf.func = &Ftor::exec;
-	mdf.param = &F;
 
 	unsigned neval = 0;
 	numint::array<double,1> lower = {{0.}};
 	numint::array<double,1> upper = {{Nucleus.getRange()}};
 	
 	
-	F.f=adap_intr;
+	auto integrand = [&](const numint::array<double,1> &x, numint::vector_z &out) { adap_intr(out,x[0],(&Nucleus),shell,p); };
+	auto mdf = numint::make_mdfunction<numint::vector_z,1>(integrand);
 	
 	unsigned count=0;
 	numint::cube_romb(mdf,lower,upper,1.E-20,1.E-05,FT,count,0);

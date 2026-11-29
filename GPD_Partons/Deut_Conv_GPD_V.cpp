@@ -2,6 +2,7 @@
 #include <Tools/Core/constants.hpp>
 #include <cassert>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -451,17 +452,13 @@ vector<double> Deut_Conv_GPD_V::calc_NR_ffs(double t){
     double Q=sqrt(Q2);
     double eta = -t/4./nucqcd::mass_d_GeV/nucqcd::mass_d_GeV;
 
-    Deut_Conv_GPD_V::Ftor_conv_FF_nr F;
-    F.gpd=this;
-    F.t=t;
-
-    numint::mdfunction<numint::vector_d,1> mdf;
-    mdf.func = &Ftor_conv_FF_nr::exec;
-    mdf.param = &F;
+    auto integrand = [&](const numint::array<double,1> &xv, numint::vector_d &res) {
+        Deut_Conv_GPD_V::int_r(res,xv[0],*this,t);
+    };
+    auto mdf = numint::make_mdfunction<numint::vector_d,1>(integrand);
     numint::vector_d out(4,0.);
     numint::array<double,1> lower = {{0.}};
     numint::array<double,1> upper = {{19.99}};
-    F.f=Deut_Conv_GPD_V::int_r;
     double abserr=1.E-15;
     double relerr=1.E-03;
     int maxEval=1E06;
@@ -513,17 +510,15 @@ vector< complex<double> > Deut_Conv_GPD_V::gpd_conv(const double xi, const doubl
     double t0=-4.*nucqcd::mass_d_GeV*nucqcd::mass_d_GeV*xi*xi/(1-xi*xi);  //GeV^2
     double Delta_perp=sqrt((t0-t)*(1-xi*xi)); //symmetric frame where \bar{P}^perp=0  //GeV
     
-    Deut_Conv_GPD_V::Ftor_conv F;
-    F.x=x;
-    F.t=t*1.E06; //[MeV^2]
-    F.scale=scale;
-    F.gpd=this;
-    F.gpdvector=gpdvector;
+    double t_MeV=t*1.E06; //[MeV^2]
+    int pold_in=0, pold_out=0; //set in the loop below
+    double deltax=0.; //[MeV], set in the loop below
+    auto integrand = [&](const numint::array<double,3> &xv, numint::vector_z &res) {
+        Deut_Conv_GPD_V::int_k3(res,xv[0],xv[1],xv[2],*this,x,xi,t_MeV,scale,pold_in,pold_out,deltax,gpdvector);
+    };
     chiraleven_grid.getVectorGPDSet(0.,0.,t*1.E06,scale,gpdvector);  //filling the grid
 
-    numint::mdfunction<numint::vector_z,3> mdf;
-    mdf.func = &Ftor_conv::exec;
-    mdf.param = &F;
+    auto mdf = numint::make_mdfunction<numint::vector_z,3>(integrand);
     numint::vector_z out(1,0.);
 
     double low=0.,lowminus=0.,lowprime=0.,lowprimeminus=0.;
@@ -554,11 +549,9 @@ vector< complex<double> > Deut_Conv_GPD_V::gpd_conv(const double xi, const doubl
     vector< complex<double> > ret(9,0.);
     //we only need 5 Helicity amplitudes
     for(int i=4;i<9;i++){  // order is [out,in] (0)-1-1, (1)0-1, (2)1-1, (3)-10, (4)00, (5)10, (6)-11, (7)01, (8)11
-        F.f=Deut_Conv_GPD_V::int_k3;
-        F.pold_in=i/3-1;
-        F.pold_out=i%3-1;
-        F.xi=xi;
-        F.deltax=Delta_perp*1.E03; //[MeV]
+        pold_in=i/3-1;
+        pold_out=i%3-1;
+        deltax=Delta_perp*1.E03; //[MeV]
 
         string stf="statefile."+to_string(x)+"."+to_string(i)+".";
         int nregions,fail,countt;
@@ -612,18 +605,19 @@ vector< complex<double> > Deut_Conv_GPD_V::FF_conv(const double xi, const double
     double t0=-4.*nucqcd::mass_d_GeV*nucqcd::mass_d_GeV*xi*xi/(1-xi*xi); //[GeV^2]
     double Delta_perp=sqrt((t0-t)*(1-xi*xi)); //symmetric frame where \bar{P}^perp=0 [GeV!!!!]
     
-    Deut_Conv_GPD_V::Ftor_conv_FF F;
-    F.t=t*1.E06;
-    F.gpd=this;
+    double t_MeV=t*1.E06;
+    int pold_in=0, pold_out=0; //set in the loop below
+    double deltax=0.; //[MeV], set in the loop below
 
     NucleonEMOperator proton(-t*1.E06,1,0), neutron(-t*1.E06,0,0);
     //cout << sqrt(-t) << " " << proton.getF1() << " " << proton.getF2() << " " << neutron.getF1() << " " << neutron.getF2() << endl;
-    F.F1=0.5*(proton.getF1()+neutron.getF1());
-    F.F2=0.5*(proton.getF2()+neutron.getF2());
+    double F1=0.5*(proton.getF1()+neutron.getF1());
+    double F2=0.5*(proton.getF2()+neutron.getF2());
     
-    numint::mdfunction<numint::vector_z,3> mdf;
-    mdf.func = &Ftor_conv_FF::exec;
-    mdf.param = &F;
+    auto integrand = [&](const numint::array<double,3> &xv, numint::vector_z &res) {
+        Deut_Conv_GPD_V::int_k3_FF(res,xv[0],xv[1],xv[2],*this,xi,t_MeV,pold_in,pold_out,deltax,F1,F2);
+    };
+    auto mdf = numint::make_mdfunction<numint::vector_z,3>(integrand);
     numint::vector_z out(1,0.);
 
     double low=0.,lowminus=0.,lowprime=0.,lowprimeminus=0.;
@@ -654,11 +648,9 @@ vector< complex<double> > Deut_Conv_GPD_V::FF_conv(const double xi, const double
     vector< complex<double> > ret(9,0.);
     //we only need 5 Helicity amplitudes
     for(int i=4;i<9;i++){
-        F.f=Deut_Conv_GPD_V::int_k3_FF;
-        F.pold_in=i/3-1;
-        F.pold_out=i%3-1;
-        F.xi=xi;
-        F.deltax=Delta_perp*1.E03; //[MeV!!!!]
+        pold_in=i/3-1;
+        pold_out=i%3-1;
+        deltax=Delta_perp*1.E03; //[MeV!!!!]
 
         string stf="statefile."+to_string(i)+".";
         int nregions,fail,countt;

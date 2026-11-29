@@ -86,40 +86,15 @@ int main(int argc, char *argv[])
   
   {
     /*! struct that is used for integrators (clean ones)*/
-    struct Ftor_tz {
-
-      /*! integrandum function */
-      static void exec(const numint::array<double,2> &x, void *param, numint::vector_d &ret) {
-	Ftor_tz &p = * (Ftor_tz *) param;
-	p.f(ret,x[0],x[1],*p.cross,p.Q2,p.Ebeam);
-      }
-      RhoTCross *cross;/*!< pointer to the grid where the integration is performed */
-      double Q2;/*!< [GeV^2] Qsquared */
-      double Ebeam; /*!< [GeV] rho momentum */
-      /*! integrandum 
-      * \param res results
-      * \param pm first integration variable
-      * \param costheta second integration variable
-      * \param phi third integration variable
-      * \param cross the RhoTCross instance
-      */
-      void (*f)(numint::vector_d & res, double nu, double other, RhoTCross & cross, double Q2, double Ebeam);
-    };
+    
     int res=90;
     unsigned count=0;
     numint::vector_d ret(test.getNrofcross(),0.);
     numint::array<double,2> lower = {{nu_min,torz?-0.4:0.9}};
     numint::array<double,2> upper = {{nu_max,torz?-0.1:1.}};
     
-    Ftor_tz F;
-    F.cross = &test;
-    F.Q2=Q2;
-    F.Ebeam=Ebeam;
-    numint::mdfunction<numint::vector_d,2> mdf;
-    mdf.func = &Ftor_tz::exec;
-    mdf.param = &F;
-    F.f=torz?klaas_t:klaas_z;
-    res = numint::cube({integrator,1.E-12,1.E-03,100,20000},mdf,lower,upper,ret,count,0);
+    auto integrand = [&](const numint::array<double,2> &x, numint::vector_d &out) { (torz?klaas_t:klaas_z)(out,x[0],x[1],test,Q2,Ebeam); };
+    res = numint::cube({integrator,1.E-12,1.E-03,100,20000},integrand,lower,upper,ret,count,0);
     cout << Q2 << " ";
     for (int l=0;l<test.getNrofcross();l++) cout << ret[l] << " ";
     cout << count << " " << res << endl;

@@ -19,6 +19,7 @@ using namespace std;
 
 #include <Tools/WaveFunctions/Deuteron.hpp>
 #include <Integrator/numint/numint.hpp>
+#include <Integrator/numint/cube.hpp>
 using namespace nucqcd;
 
 
@@ -126,17 +127,7 @@ int main(int argc, char *argv[])
       numint::array<double,2> upper = {{600.,1.}};
       //Initialize an instance of the previously defined structure used in the numerical integration
       // and then assign all the variables it contains
-      Ftor_b1 F;
-      F.wfref=wfref;
-      F.Q2=Q2;
-      F.x=x;
-      F.nu=nu;
-      F.qvec=qvec;
-      F.gamma=gamma;
-      F.eps=eps;
-      F.thetaq=thetaq;
-      F.strp=strp;
-      
+      NucleonStructure strpF(strp); // the integrand works on its own copy
       //nucleon structure functions at that x,Q^2 for reference (with the deuteron results)
       double F1p=0.,F2p=0.,F1n=0.,F2n=0.;
       if(x<0.5){
@@ -144,12 +135,10 @@ int main(int argc, char *argv[])
         strp.getF_xQ(F1n,F2n,0,x*nucqcd::mass_d/nucqcd::mass_nucleon,Q2);  
       }
       //initialize 2D integrand
-      numint::mdfunction<numint::vector_d,2> mdf;
-      mdf.func = &Ftor_b1::exec;
-      mdf.param = &F;
       //we will generate 12 results
       numint::vector_d ret(12,0.);
-      F.f=k_int;  //k_int is used as integrand
+      auto integrand = [&](const numint::array<double,2> &pt, numint::vector_d &out) { k_int(out,pt[0],pt[1], wfref,Q2,x,nu,qvec,gamma,eps,thetaq,strpF); };
+      auto mdf = numint::make_mdfunction<numint::vector_d,2>(integrand);
       int res=90;
       unsigned count=0;
   //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);

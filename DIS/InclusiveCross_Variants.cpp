@@ -14,23 +14,17 @@ void InclusiveCross::calc_F2DincFSI_Gauss(double &fsi1, double &fsi2, double Q2,
 					   std::vector<double> & centrals, std::vector<double> & widths){
   
   fsi1=fsi2=0.;
-  InclusiveCross::Ftor_FSI_distr F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  F.centrals=centrals;
-  F.widths=widths;
-  
-  numint::mdfunction<numint::vector_d,5> mdf;
-  mdf.func = &Ftor_FSI_distr::exec;
-  mdf.param = &F;
+  std::vector<double> centrals_f=centrals;
+  std::vector<double> widths_f=widths;
+  size_t cur_it=0, cur_it2=0; //current resonance iterators, set in the loop below
+  auto integrand = [&](const numint::array<double,5> &xv, numint::vector_d &out) { InclusiveCross::FSI_int_Gauss(out,xv[0],xv[1],xv[2],xv[3],xv[4],*this,Q2,x,cur_it,cur_it2,centrals_f,widths_f); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,5>(integrand);
   numint::vector_d ret(2,0.);
-  F.f=InclusiveCross::FSI_int_Gauss;
   for(size_t it=0; it<resonances.size(); it++){
     numint::array<double,5> lower = {{centrals[it]-3.*widths[it],0.,-1.,0.,0.}};
     numint::array<double,5> upper = {{centrals[it]+3.*widths[it],1.E03,1.,1.E03,2.*PI}};
-    F.it=it;
-    F.it2=0;
+    cur_it=it;
+    cur_it2=0;
   int res=90;
   unsigned count=0;
   //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);
@@ -67,24 +61,18 @@ void InclusiveCross::calc_F2DincFSI_Gauss_off(double &fsi1, double &fsi2, double
   }
 //   cout << Wmax <<endl;
   
-  InclusiveCross::Ftor_FSI_distr F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  F.centrals=centrals;
-  F.widths=widths;
-  
-  numint::mdfunction<numint::vector_d,5> mdf;
-  mdf.func = &Ftor_FSI_distr::exec;
-  mdf.param = &F;
+  std::vector<double> centrals_f=centrals;
+  std::vector<double> widths_f=widths;
+  size_t cur_it=0, cur_it2=0; //current resonance iterators, set in the loop below
+  auto integrand = [&](const numint::array<double,5> &xv, numint::vector_d &out) { InclusiveCross::FSI_int_Gauss_off(out,xv[0],xv[1],xv[2],xv[3],xv[4],*this,Q2,x,cur_it,cur_it2,centrals_f,widths_f); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,5>(integrand);
   numint::vector_d ret(2,0.);
-  F.f=InclusiveCross::FSI_int_Gauss_off;
   for(size_t it=0; it<resonances.size(); it++){
     numint::array<double,5> lower = {{centrals[it]-3.*widths[it],0.,massi,0.,0.}};
     numint::array<double,5> upper = {{centrals[it]+3.*widths[it],1.E03,Wmax,1.E03,2.*PI}};
-    F.it=it;
+    cur_it=it;
     /*for(size_t it2=0; it2<resonances.size(); it2++)*/{
-      F.it2=it;
+      cur_it2=it;
       int res=90;
       unsigned count=0;
   //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);
@@ -115,23 +103,17 @@ void InclusiveCross::calc_F2DincFSI_uniform(double &fsi1, double &fsi2, double Q
 					    std::vector<double> & centrals, std::vector<double> & widths){
   
   fsi1=fsi2=0.;
-  InclusiveCross::Ftor_FSI_distr F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  F.centrals=centrals;
-  F.widths=widths;
-  
-  numint::mdfunction<numint::vector_d,5> mdf;
-  mdf.func = &Ftor_FSI_distr::exec;
-  mdf.param = &F;
+  std::vector<double> centrals_f=centrals;
+  std::vector<double> widths_f=widths;
+  size_t cur_it=0, cur_it2=0; //current resonance iterators, set in the loop below
+  auto integrand = [&](const numint::array<double,5> &xv, numint::vector_d &out) { InclusiveCross::FSI_int_uniform(out,xv[0],xv[1],xv[2],xv[3],xv[4],*this,Q2,x,cur_it,cur_it2,centrals_f,widths_f); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,5>(integrand);
   numint::vector_d ret(2,0.);
-  F.f=InclusiveCross::FSI_int_uniform;
   for(size_t it=0; it<resonances.size(); it++){
     numint::array<double,5> lower = {{centrals[it]-widths[it],0.,-1.,0.,0.}};
     numint::array<double,5> upper = {{centrals[it]+widths[it],1.E03,1.,1.E03,2.*PI}};
-    F.it=it;
-    F.it2=0;
+    cur_it=it;
+    cur_it2=0;
     int res=90;
     unsigned count=0;
     //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);
@@ -169,24 +151,18 @@ void InclusiveCross::calc_F2DincFSI_uniform_off(double &fsi1, double &fsi2, doub
   }
 //   cout << Wmax <<endl;
   
-  InclusiveCross::Ftor_FSI_distr F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  F.centrals=centrals;
-  F.widths=widths;
-  
-  numint::mdfunction<numint::vector_d,5> mdf;
-  mdf.func = &Ftor_FSI_distr::exec;
-  mdf.param = &F;
+  std::vector<double> centrals_f=centrals;
+  std::vector<double> widths_f=widths;
+  size_t cur_it=0, cur_it2=0; //current resonance iterators, set in the loop below
+  auto integrand = [&](const numint::array<double,5> &xv, numint::vector_d &out) { InclusiveCross::FSI_int_uniform_off(out,xv[0],xv[1],xv[2],xv[3],xv[4],*this,Q2,x,cur_it,cur_it2,centrals_f,widths_f); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,5>(integrand);
   numint::vector_d ret(2,0.);
-  F.f=InclusiveCross::FSI_int_uniform_off;
   for(size_t it=0; it<resonances.size(); it++){
     numint::array<double,5> lower = {{centrals[it]-widths[it],0.,massi,0.,0.}};
     numint::array<double,5> upper = {{centrals[it]+widths[it],1.E03,Wmax,1.E03,2.*PI}};
-    F.it=it;
+    cur_it=it;
     /*for(size_t it2=0; it2<resonances.size(); it2++)*/{
-      F.it2=it;
+      cur_it2=it;
       int res=90;
       unsigned count=0;
   //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);
@@ -217,23 +193,17 @@ void InclusiveCross::calc_AzzincFSI_uniform(double &azz1, double &azz2, double &
 					    std::vector<double> & centrals, std::vector<double> & widths){
   
   azz1=azz2=fsi1=fsi2=0.;
-  InclusiveCross::Ftor_FSI_distr F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  F.centrals=centrals;
-  F.widths=widths;
-  
-  numint::mdfunction<numint::vector_d,5> mdf;
-  mdf.func = &Ftor_FSI_distr::exec;
-  mdf.param = &F;
+  std::vector<double> centrals_f=centrals;
+  std::vector<double> widths_f=widths;
+  size_t cur_it=0, cur_it2=0; //current resonance iterators, set in the loop below
+  auto integrand = [&](const numint::array<double,5> &xv, numint::vector_d &out) { InclusiveCross::AzzFSI_int_uniform(out,xv[0],xv[1],xv[2],xv[3],xv[4],*this,Q2,x,cur_it,cur_it2,centrals_f,widths_f); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,5>(integrand);
   numint::vector_d ret(4,0.);
-  F.f=InclusiveCross::AzzFSI_int_uniform;
   for(size_t it=0; it<resonances.size(); it++){
     numint::array<double,5> lower = {{centrals[it]-widths[it],0.,-1.,0.,0.}};
     numint::array<double,5> upper = {{centrals[it]+widths[it],1.E03,1.,1.E03,2.*PI}};
-    F.it=it;
-    F.it2=0;
+    cur_it=it;
+    cur_it2=0;
     int res=90;
     unsigned count=0;
     //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);
@@ -275,24 +245,18 @@ void InclusiveCross::calc_AzzincFSI_uniform_off(double &azz1, double &azz2, doub
   }
 //   cout << Wmax <<endl;
   
-  InclusiveCross::Ftor_FSI_distr F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  F.centrals=centrals;
-  F.widths=widths;
-  
-  numint::mdfunction<numint::vector_d,5> mdf;
-  mdf.func = &Ftor_FSI_distr::exec;
-  mdf.param = &F;
+  std::vector<double> centrals_f=centrals;
+  std::vector<double> widths_f=widths;
+  size_t cur_it=0, cur_it2=0; //current resonance iterators, set in the loop below
+  auto integrand = [&](const numint::array<double,5> &xv, numint::vector_d &out) { InclusiveCross::AzzFSI_int_uniform_off(out,xv[0],xv[1],xv[2],xv[3],xv[4],*this,Q2,x,cur_it,cur_it2,centrals_f,widths_f); };
+  auto mdf = numint::make_mdfunction<numint::vector_d,5>(integrand);
   numint::vector_d ret(4,0.);
-  F.f=InclusiveCross::AzzFSI_int_uniform_off;
   for(size_t it=0; it<resonances.size(); it++){
     numint::array<double,5> lower = {{centrals[it]-widths[it],0.,massi,0.,0.}};
     numint::array<double,5> upper = {{centrals[it]+widths[it],1.E03,Wmax,1.E03,2.*PI}};
-    F.it=it;
+    cur_it=it;
     /*for(size_t it2=0; it2<resonances.size(); it2++)*/{
-      F.it2=it;
+      cur_it2=it;
       int res=90;
       unsigned count=0;
   //     res = numint::cube_romb(mdf,lower,upper,1.E-08,nucqcd::integration_prec,ret,count,0);

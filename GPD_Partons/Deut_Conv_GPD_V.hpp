@@ -269,48 +269,6 @@ struct Ftor_CFF {
 
 
 /**
- * @brief structure needed to carry out the convolution integration, contains parameters and integrandum function
- * 
- */
-struct Ftor_conv {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_z &ret) {
-      Ftor_conv &p = * (Ftor_conv *) param;
-      p.f(ret,x[0],x[1],x[2], *p.gpd,p.x,p.xi,p.t,p.scale,p.pold_in, p.pold_out,p.deltax,p.gpdvector);
-    }
-    Deut_Conv_GPD_V *gpd;
-    double x;
-    double xi;
-    double t; // [MeV^2]
-    double scale; ///< [GeV]
-    int pold_in;
-    int pold_out;
-    double deltax; //[MeV]
-    bool gpdvector; // 1 vector 0 axial
-    
-    void (*f)(numint::vector_z & res, double alpha_1, double kperp, double kphi, Deut_Conv_GPD_V &gpd,
-              double x, double xi, double t, double scale, int pold_in, int pold_out,  double deltax, bool gpdvector);
-      };
-
-/**
- * @brief structure needed to carry out the non relativistic evalution of deuteron form factors, contains parameters and integrandum function
- * 
- */
-struct Ftor_conv_FF_nr {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,1> &x, void *param, numint::vector_d &ret) {
-      Ftor_conv_FF_nr &p = * (Ftor_conv_FF_nr *) param;
-      p.f(ret,x[0], *p.gpd,p.t);
-    }
-    Deut_Conv_GPD_V *gpd;
-    double t;
-    
-    void (*f)(numint::vector_d & res, double r, Deut_Conv_GPD_V &gpd, double t);
-};
-
-/**
  * @brief integration function for NR evaluation of deuteron form factors, see Gross, Gilman JPG '01 review, around Eq (34)
  * 
  * @param[out] res returns [0] D_C [1] D_Q [1] D_M [2] D_E 
@@ -321,30 +279,6 @@ struct Ftor_conv_FF_nr {
 static void int_r(numint::vector_d & res, double r, Deut_Conv_GPD_V &gpd, double t);
 
 
-
-
-/**
- * @brief structure needed to carry out the convolution integration for the form factors, contains parameters and integrandum function
- * 
- */
-struct Ftor_conv_FF {
-
-    /*! integrandum function */
-    static void exec(const numint::array<double,3> &x, void *param, numint::vector_z &ret) {
-      Ftor_conv_FF &p = * (Ftor_conv_FF *) param;
-      p.f(ret,x[0],x[1],x[2], *p.gpd,p.xi,p.t,p.pold_in, p.pold_out,p.deltax,p.F1, p.F2);
-    }
-    Deut_Conv_GPD_V *gpd;
-     double xi;
-    double t; // [MeV^2]
-    int pold_in;
-    int pold_out;
-    double deltax; //[MeV]
-    double F1, F2;
-    
-    void (*f)(numint::vector_z & res, double alpha_1, double kperp, double kphi, Deut_Conv_GPD_V &gpd,
-               double xi, double t, int pold_in, int pold_out,  double deltax, double F1, double F2);
-      };
 
 
 /**

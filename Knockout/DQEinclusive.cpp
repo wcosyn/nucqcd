@@ -1,4 +1,5 @@
 #include <Knockout/DQEinclusive.hpp>
+#include <Integrator/numint/cube.hpp>
 #include <Tools/Core/Utilfunctions.hpp>
 #include <Tools/Core/AuxFunction.hpp>
 #include <gsl/gsl_poly.h>
@@ -48,20 +49,14 @@ void DQEinclusive::calc_Crossinc(vector<double> &pw, double Q2,double x, int cur
   
   numint::array<double,1> lower = {{0.}};
   numint::array<double,1> upper = {{0.7E03}};
-  DQEinclusive::Ftor_planewave F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  F.current = current;
-  F.tanhalfth2=electron.GetTan2HalfAngle(Q2,nu);
-  F.thetapol=thetapol;
-  numint::mdfunction<numint::vector_d,1> mdf;
-  mdf.func = &Ftor_planewave::exec;
-  mdf.param = &F;
+  double tanhalfth2=electron.GetTan2HalfAngle(Q2,nu);
+  auto integrand = [&](const numint::array<double,1> &xv, numint::vector_d &out) {
+    DQEinclusive::planewave_int(out, xv[0], *this, Q2, x, current, tanhalfth2, thetapol);
+  };
+  auto mdf = numint::make_mdfunction<numint::vector_d,1>(integrand);
   numint::vector_d ret(2,0.);
   numint::vector_d error(2,0.);
   numint::vector_d prob(2,0.);
-  F.f=DQEinclusive::planewave_int;
   int res=90;
   int count=0;
   unsigned int ccount =0;
@@ -305,21 +300,14 @@ void DQEinclusive::calc_CrossincFSI(vector<double> &fsi, double Q2,double x,
   minpcm=1.E03;
   numint::array<double,3> lower = {{0.,0.,0.}};
   numint::array<double,3> upper = {{0.7E03,0.7E03,2.*PI}};
-  DQEinclusive::Ftor_FSI F;
-  F.cross=this;
-  F.Q2 = Q2;
-  F.x = x;
-  F.current = current;
-  F.tanhalfth2=electron.GetTan2HalfAngle(Q2,nu);
-  F.nopt=nopt;
-  F.thetapol=thetapol;
-  numint::mdfunction<numint::vector_d,3> mdf;
-  mdf.func = &Ftor_FSI::exec;
-  mdf.param = &F;
+  double tanhalfth2=electron.GetTan2HalfAngle(Q2,nu);
+  auto integrand = [&](const numint::array<double,3> &xv, numint::vector_d &out) {
+    DQEinclusive::FSI_int(out, xv[0], xv[1], xv[2], *this, Q2, x, current, tanhalfth2, nopt, thetapol);
+  };
+  auto mdf = numint::make_mdfunction<numint::vector_d,3>(integrand);
   numint::vector_d ret(4,0.);
   numint::vector_d error(4,0.);
   numint::vector_d prob(4,0.);
-  F.f=DQEinclusive::FSI_int;
   int res=90;
   unsigned ccount=0;
   int count=0;
