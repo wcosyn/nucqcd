@@ -1306,8 +1306,14 @@ Do these one at a time, running the full test suite (including `slow`) after eac
     documentation) are removed from the headers. Checked: build with `BUILD_PROGS` and PARTONS, `ctest -LE slow` (152) and `-L slow` (19),
     `make doc` without warnings, and a read-through of every site against the old code by an independent pass (argument
     order, copies that became references, shadowed names): no difference found. **Not checked by running:** the sites that no
-    regression test covers (`DQEinclusive`, `RhoTCross`, `PionTCross`, the GPD classes, `Deut_Conv_EMTLF`, the programs);
-    the programs were compiled, not run. Old functor members that were never set (read uninitialised before) now get 0: `thetapol`
+    regression test covers: **old versus new binaries** (master before the conversion built separately; same arguments, output without
+    the `# ` lines) are bit-identical for `wftest`, `Azzuniform`, `disincGauss`, `disuniform` (`InclusiveCross`), `b1_calc`, `b1_calc_comp`,
+    `momdistr`, `transp`, `ddiff` (7352 lines, Cuhre flux integrator, so also the shared Cuba wrapper helper), `DQEinc` with and without
+    the principal-value integration (`DQEinclusive`, `DQEinclusive_PV`), `conv_V_test` (`Deut_Conv_GPD_V`), `diDVCS` (`DiDVCS`), `two_vector_N` (`TwoVector_Nucl`),
+    `pionT_calc12` (`PionTCross`), `pionestimate` (15633 lines) and, on the first lines before the time limit, `neutestfixEin` and `EMT_deut`
+    (PARTONS log lines with time stamps and the grid-cache messages removed before comparing). **Not compared by running:** `RhoTCross`
+    (`rhoset`), `Deut_Conv_EMTLF` beyond the first lines, `Deut_Conv_GPD_T`, `TwoVector_Deut`, `GPD_T_Nucl_grid`, `sdiff_Q2*`,
+    `2bodymom`, `transp_uchannel`, `transp_jlab12`. Old functor members that were never set (read uninitialised before) now get 0: `thetapol`
     in `FSI_PV` and the plain `InclusiveCross` integrands, `cur_it2`, and `spinin`/`spinout` of `DiDVCS` (commented-out use only);
     the callees do not use them. **Left as they are:** the GSL-style one-dimensional functors (`Ftor_PV`, `Ftor_PVfirst`, `Ftor_CFF`),
     `progs/benchmark/integrators.cpp` (benchmarks the `mdfunction` path), `ddiff_minerva_N.cpp` (not built, does not compile),
