@@ -1301,9 +1301,17 @@ Do these one at a time, running the full test suite (including `slow`) after eac
     bit for bit, and a capturing lambda with complex and vector results). The four Cuba wrappers in `numint2Cuba.hpp` share one helper
     (`cuba_call`, with `std::vector` instead of `new[]`), about 90 lines less. Converted as a demonstration: the two
     integrands of `GlauberGrid` (`Ftor_tilted`, `WeightNormFtor`; the struct, the `exec` and the `mdf.func`/`mdf.param` lines are gone;
-    the slow tests, which compute the grids from scratch, are unchanged). **Still to do:** the other ~360 `mdfunction` sites
-    (about 6-10 lines each) in `Glauber`, `Knockout`, `DIS`, `GPD_Partons` and the programs, a few files per PR; a functor that is
-    a class with state used in several places can stay a struct.
+    the slow tests, which compute the grids from scratch, are unchanged). **Bulk conversion (done 2026-11-29):** all 119 `mdf.func =` sites of `Glauber`, `Knockout`, `DIS`, `GPD_Partons` and
+    the programs (not `tests/` and `progs/attic`) are lambdas now, and the `Ftor_*` structs (about 2200 lines with their
+    documentation) are removed from the headers. Checked: build with `BUILD_PROGS` and PARTONS, `ctest -LE slow` (152) and `-L slow` (19),
+    `make doc` without warnings, and a read-through of every site against the old code by an independent pass (argument
+    order, copies that became references, shadowed names): no difference found. **Not checked by running:** the sites that no
+    regression test covers (`DQEinclusive`, `RhoTCross`, `PionTCross`, the GPD classes, `Deut_Conv_EMTLF`, the programs);
+    the programs were compiled, not run. Old functor members that were never set (read uninitialised before) now get 0: `thetapol`
+    in `FSI_PV` and the plain `InclusiveCross` integrands, `cur_it2`, and `spinin`/`spinout` of `DiDVCS` (commented-out use only);
+    the callees do not use them. **Left as they are:** the GSL-style one-dimensional functors (`Ftor_PV`, `Ftor_PVfirst`, `Ftor_CFF`),
+    `progs/benchmark/integrators.cpp` (benchmarks the `mdfunction` path), `ddiff_minerva_N.cpp` (not built, does not compile),
+    and an unused `Ftor_b1` in `b1_calc.cpp` that commented-out code refers to. The earlier estimate of ~360 sites counted every mention of the type.
     **Still to do:** move the direct calls of `progs/neutrinoQE/sdiff_Q2*.cpp`, `progs/2bodymom`, `Knockout/DQEinclusive` (a
     flag 0-4 with another numbering, needs a mapping) onto `numint::cube`.
   - **Part 3 as first written:** other algorithms in the enumeration. The
