@@ -1,3 +1,4 @@
+! Written by Adam Freese. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 module vector_nonsinglet
 
   use kinds

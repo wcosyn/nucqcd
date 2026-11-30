@@ -1,3 +1,4 @@
+! Written by Adam Freese. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 module evolution_speedy
   ! Herein is the minimal amount of needed evolution code
   ! to evolve F2, with the gluons neglected.

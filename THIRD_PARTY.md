@@ -8,19 +8,22 @@ This file lists what is **not** simply covered by that statement: code and data 
 a record of what is known, written by the author and not by a lawyer; where the terms are not known it says so.
 Files are listed by path; "terms" is what we know about the permission to use and redistribute them.
 
-## 1. Contributors who agreed to GPL-3.0-or-later
+## 1. Contributors' code, included without explicit confirmation
 
-The copyright holders of the following code agreed to its use under GPL-3.0-or-later (reported by W. Cosyn,
-2026-11-30; **to confirm: whether this exists in writing**):
+The code below was written by colleagues and friends of the author and has been part of the project for years. None of
+them has been asked for, or has given, an explicit statement about the license; the author does not expect them
+to object, and the code is included under GPL-3.0-or-later in that expectation. In return the authorship is shown: in
+the files themselves (`@author` lines or a header comment), here and in [docs/HISTORY.md](docs/HISTORY.md). If any of
+them wishes otherwise (another attribution, another license for their part, or removal), they should contact the author.
 
-| Code | Where | Copyright holder |
+| Code | Where | Written by |
 |---|---|---|
-| `numint`, the integration routines | `Integrator/numint/` (and Camille Colle's later updates to it) | Klaas Vantournhout (Ghent University 2004-2009, GSI Helmholtzzentrum) |
-| QCD evolution | `DIS/evolution/` (Fortran 90) | Adam Freese |
-| SCX grids, 2-nucleon knockout / pair c.m. momentum programs | `progs/2bodymom`, `progs/attic/camille`, `Glauber/ClassGridThick_SCX.*` | Camille Colle |
+| `numint`, the integration routines | `Integrator/numint/` (Camille Colle later updated it) | Klaas Vantournhout (Ghent University 2004-2009, GSI Helmholtzzentrum), named in the file headers |
+| QCD evolution | `DIS/evolution/` (Fortran 90) | Adam Freese, named in a header comment of each file |
+| SCX grids, 2-nucleon knockout / pair c.m. momentum programs | `progs/2bodymom`, `progs/attic/camille`, `Glauber/ClassGridThick_SCX.*` | Camille Colle (2013-2016), named where the files carry an `@author` line, otherwise in HISTORY.md |
 
-**Still to ask (contributors named in docs/HISTORY.md whose code is in the repository):** Philip Hacker (neutrino QE:
-`Knockout/WeakQE*`, `progs/neutrinoQE`; not yet asked). Alan Sosa's work is not in master (tag `archive/Alan`).
+**Contributors who have not been told at all (their code is in the repository):** Philip Hacker (neutrino QE:
+`Knockout/WeakQE*`, `progs/neutrinoQE`). Alan Sosa's work is not in master (tag `archive/Alan`).
 
 ## 2. Code derived from ROOT (LGPL-2.1-or-later)
 
@@ -42,7 +45,7 @@ by another set).
 
 | Path | What | Origin (as far as known) |
 |---|---|---|
-| `Tools/WaveFunctions/getwavemod_tm.f`, `clebsch.f`, `spline.f`, `share/he3/` | He3 wave function code and its Faddeev wave function files | Bochum group (German comments); received through Misak Sargsian; the original authors are retired and hard to reach |
+| `Tools/WaveFunctions/getwavemod_tm.f`, `clebsch.f`, `spline.f`, `share/he3/` | He3 wave function code and its Faddeev wave function files | Bochum group (German comments); received through Misak Sargsian |
 | `Tools/StructureFunctions/alekhin.f`, `share/alekhin/` | ABKM09 structure function grid and its access code | S. Alekhin et al., Phys. Rev. D81, 014032 |
 | `Tools/StructureFunctions/cteq.f` | CTEQ3M F2 (and dead code: Bodek-Ritchie, a W-threshold F2) | W.-K. Tung and others, CTEQ collaboration |
 | `Tools/StructureFunctions/hmrs-b.f` | HMRS-B parametrization, with F1 added by S. Kumano (2015) | Harriman, Martin, Roberts, Stirling |
