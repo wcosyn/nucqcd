@@ -6,6 +6,7 @@ nucqcd_add_library(DIS
     InclusiveCross_Variants.cpp
     DeuteronCross.cpp
     Resonance.cpp
+    InclusiveCrossRes.cpp
     He3Cross.cpp
     Poldeut.cpp
     Deut_Conv_EMTLF.cpp

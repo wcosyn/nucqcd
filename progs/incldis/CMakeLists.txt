@@ -5,4 +5,6 @@ nucqcd_add_programs(LINK DIS MePhys PROGRAMS
   disuniform
   disincGauss
   Azzres
-  Azzuniform)
+  Azzuniform
+  increstest              # resonance model with Resonance objects (InclusiveCrossRes), two resonances
+  threeres)               # idem, three resonances with random coefficients

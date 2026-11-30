@@ -1,0 +1,14 @@
+# Golden values for the nucqcd regression tests (key value).
+# Captured from the code on master; regenerate with NUCQCD_UPDATE_REFERENCE=1.
+n_x0.3_pw 0.19177901241673423
+n_x0.6_pw 0.049722256935599181
+p_fix_symm0_off2_cut_fsi1 0.017385725448682176
+p_fix_symm0_off2_cut_fsi2 0.018175628703995278
+p_fix_symm0_off3_fsi1 0.016546072221512349
+p_fix_symm0_off3_fsi2 0.016514674638358404
+p_fix_symmm1_off1_cut_fsi1 0.0065930894866689377
+p_fix_symmm1_off1_cut_fsi2 0.012614613822159665
+p_nofix_symm0_off3_slope_fsi1 -5.646544820325727e-06
+p_nofix_symm0_off3_slope_fsi2 -5.646544820325727e-06
+p_x0.3_pw 0.28904529220945402
+p_x0.6_pw 0.098141194489585748
