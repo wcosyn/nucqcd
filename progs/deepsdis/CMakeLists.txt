@@ -13,6 +13,7 @@ nucqcd_add_programs(LINK DIS MePhys PROGRAMS
 
 # fits with Minuit2 (cmake/Minuit2.cmake)
 nucqcd_add_programs(LINK DIS MePhys minuit2_libs PROGRAMS
+  parabfit                # parabola fit of the points of fitscript.py (arguments: N, then t, F, error of each point)
   deepsfit                # fit of the FSI parameters to the DEEPS data
   bonusscatterfit         # refit of the rescattering parameters, no sensible results (spectator momenta too low)
   bonusfit_rig            # writes out some of the data renormalization fit values
