@@ -1479,7 +1479,7 @@ Write this last, after the refactors, so it describes the final layout and uses 
   Done: `LICENSE` (GPL-3 text), a "License" section in the README, and `THIRD_PARTY.md`, which lists (1) code of colleagues and friends (Klaas Vantournhout for `numint`, Adam Freese for `DIS/evolution`, Camille Colle for the SCX and
   2-nucleon code, Philip Hacker, mentored by the author, for the weak QE code), included without explicit confirmation, in the expectation that they do not object, with their authorship shown in the files
   and in HISTORY.md (the `DIS/evolution` files and all of Camille Colle's source files got a header comment), (2) the ROOT-derived files (`Vector3`, `LorentzVector`, `Rotation`, `MathUtil`, LGPL-2.1+;
-  each now starts with a notice; **wording to confirm**), (3) the code and data of other people with **unknown terms**, passed on
+  each now starts with a notice naming the ROOT classes, their authors and the license, checked against the ROOT 6.40 headers and `LICENSE`), (3) the code and data of other people with **unknown terms**, passed on
   when codes were shared freely and not covered by the GPL statement (the He3 code from the Bochum group via M. Sargsian, Alekhin, CTEQ, HMRS,
   GRSV, R1990, Christy-Bosted, GLOBAL, the NN amplitude reference code, and the input data in `share/`, whose provenance the author
   still has to fill in), (4) parametrizations from publications, (5) the downloaded Cuba (LGPL-3), cubature, Minuit2 and Catch2,

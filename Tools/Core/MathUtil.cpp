@@ -1,7 +1,7 @@
-// This file is derived from ROOT (https://root.cern): Copyright (C) 1995 Rene Brun and Fons Rademakers and the ROOT
-// contributors, licensed under the GNU Lesser General Public License, version 2.1 or later. It may be used under the
-// terms of the GPL-3.0-or-later of nucqcd (LGPL-2.1-or-later code can be combined with GPL-3.0 code), see
-// THIRD_PARTY.md and LICENSE.
+// This file is derived from ROOT (https://root.cern), the class(es) TDecompLU (the algorithm of solve_3x3), by Fons Rademakers and Eddy Offermann.
+// ROOT: Copyright (C) 1995-2000, Rene Brun and Fons Rademakers. All rights reserved. ROOT is licensed under the GNU
+// Lesser General Public License, version 2.1 or later (the LICENSE file of ROOT). LGPL-2.1-or-later code can be
+// combined with the GPL-3.0-or-later of nucqcd, see THIRD_PARTY.md and LICENSE.
 // Compiled with -ffp-contract=off (see Tools/Core/CMakeLists.txt and MathUtil.hpp), so that the rounding
 // is the same as that of ROOT's TDecompLU.
 #include <Tools/Core/MathUtil.hpp>

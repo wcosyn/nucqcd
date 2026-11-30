@@ -30,9 +30,11 @@ Alan Sosa's work (2024) is not in master (tag `archive/Alan`).
 `Tools/Core/Vector3.{hpp,cpp}` (`Vector2`, `Vector3`), `LorentzVector.{hpp,cpp}`, `Rotation.{hpp,cpp}` (`Rotation`,
 `LorentzRotation`) follow ROOT's `TVector2`, `TVector3`, `TLorentzVector`, `TRotation` and `TLorentzRotation` (same
 interface and formulas, bitwise the same results), and `solve_3x3` in `Tools/Core/MathUtil.{hpp,cpp}` follows the
-algorithm of ROOT's `TDecompLU`. ROOT is licensed under the LGPL-2.1-or-later, which can be combined with GPL-3.0;
-each of these files starts with a notice. **To confirm by the author:** the exact copyright wording of the notice (ROOT's
-own `LICENSE` file is the reference).
+algorithm of ROOT's `TDecompLU`. ROOT's headers say "Copyright (C) 1995-2000, Rene Brun and Fons Rademakers. All rights
+reserved", with the authors Pasha Murat and Peter Malzacher (vectors, `TLorentzVector`, rotations; Malzacher alone for
+`TRotation` and `TLorentzRotation`) and Fons Rademakers and Eddy Offermann (`TDecompLU`); ROOT's `LICENSE` file gives the LGPL,
+version 2.1 or (at your option) any later version. This can be combined with GPL-3.0-or-later. Each of these files starts with
+a notice that names the ROOT classes, their authors and the license (checked against the headers and `LICENSE` of ROOT 6.40).
 
 ## 3. Code and data from other people, terms unknown
 
