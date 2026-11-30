@@ -110,6 +110,7 @@ nucqcd_add_test(reg_deuteron_wf       DIR regression LABEL regression LINK Tools
 nucqcd_add_test(reg_meanfield         DIR regression LABEL regression LINK Glauber cuba)
 nucqcd_add_test(reg_poldeut           DIR regression LABEL regression LINK DIS cuba)
 nucqcd_add_test(reg_inclusive_dis     DIR regression LABEL regression LINK DIS cuba)
+nucqcd_add_test(reg_inclusive_res     DIR regression LABEL regression LINK DIS cuba)
 nucqcd_add_test(reg_deuteron_tagged   DIR regression LABEL regression LINK DIS cuba)
 nucqcd_add_test(reg_eep_planewave     DIR regression LABEL regression LINK Knockout cuba)
 nucqcd_add_test(reg_weakqe            DIR regression LABEL regression LINK Knockout cuba)
