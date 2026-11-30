@@ -36,7 +36,7 @@ public:
     /*! Constructor
    * \param pnucleus pointer to a MF nucleus instance
    * \param prec precision you want in the integrations (for heavy nuclei see "Precision and heavy nuclei" in the description of AbstractFsiGrid)
-   * \param integrator which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); the integers 1 and 2 convert with nucqcd::integration_method()
+   * \param integrator which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); ; the Cuba methods (3 Cuhre, 4 Vegas, 5 Suave, 6 Divonne) also work: **numint::IntegrationMethod::Divonne is the fastest option for the A(e,e'p) amplitude** (about 3x faster than Adaptive at 1e-3 for the same accuracy, ~1e-6 deviation; see docs/integrator_benchmark.md, Part D), but its error estimate is unreliable at tight precision, so check the precision; the default of the programs stays Adaptive; integers and names convert with nucqcd::integration_method()
    * \param dir string that contains dir with all input, should be the ./share subdir of the project!
    * \param max_Eval max # of function evaluations in the coordinate integration
    * \param charged neutral weak current [0] or charged weak current [1]

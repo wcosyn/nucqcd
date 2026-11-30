@@ -108,7 +108,7 @@ public:
    * \param phi_grid gridsizein phi
    * \param pnucl pointer to an instance of MeanFieldNucleus
    * \param prec the precision you want in the integrations (for heavy nuclei see "Precision and heavy nuclei" in the class description)
-   * \param integrator which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); the integers 1 and 2 convert with nucqcd::integration_method()
+   * \param integrator which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); ; Adaptive is the best choice for the Glauber grids (the Cuba methods work but are slower there, Divonne by 10x along z at 1e-3, see docs/integrator_benchmark.md, Part D); integers and names convert with nucqcd::integration_method()
    * \param dir string that contains dir with all input, should be the ./share subdir of the project!
    * The grids are cached in dir/grids/, or in $NUCQCD_GRID_DIR if that is set (see GridCache.hpp).
    */
@@ -320,7 +320,7 @@ protected:
   std::string fsi_filename; /*!< filename for regular fsi grid */
   int number_of_grids; /*!<number of fsi grids */
   double prec; /*!< integration precision */
-  IntegrationMethod integrator; /*!< which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); the integers 1 and 2 convert with nucqcd::integration_method() */
+  IntegrationMethod integrator; /*!< which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); ; Adaptive is the best choice for the Glauber grids (the Cuba methods work but are slower there, Divonne by 10x along z at 1e-3, see docs/integrator_benchmark.md, Part D); integers and names convert with nucqcd::integration_method() */
   
 private:
   std::string dir;  /*!< grid cache directory (with trailing /) */ 

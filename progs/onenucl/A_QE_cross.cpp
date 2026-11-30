@@ -19,10 +19,10 @@ using namespace std;
 using namespace nucqcd;
 
 
-//run ./A_QE_cross [Q2 [MeV^2]] [omega] [missing momentum]
+//run ./A_QE_cross [Q2 [MeV^2]] [omega] [missing momentum] [integrator: optional, name or 1-6, default adaptive; divonne is the fastest, see docs/integrator_benchmark.md]
 int main(int argc, char *argv[])
 {
-  nucqcd::RunLog runlog(argc, argv, {"Q2", "omega", "pm"});
+  nucqcd::RunLog runlog(argc, argv, {"Q2", "omega", "pm", "integrator"});
   double Q2=atof(argv[1]);
   double omega=atof(argv[2]);
   double pm=atof(argv[3]);
@@ -30,7 +30,7 @@ int main(int argc, char *argv[])
   double scr=1.;//atof(argv[5]);
   int nucleus=1;//atoi(argv[6]);
   double prec=1.E-05;//atof(argv[7]);
-  IntegrationMethod integrator=IntegrationMethod::Adaptive;//atoi(argv[8]);
+  IntegrationMethod integrator=(argc>4)? integration_method(std::string(argv[4])) : IntegrationMethod::Adaptive;
   int thick=1;//atoi(argv[9]);
   int maxEval=20000;//atoi(argv[10]);
   

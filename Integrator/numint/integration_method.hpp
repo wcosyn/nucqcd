@@ -28,7 +28,7 @@ enum class IntegrationMethod {
   Cuhre = 3,     /*!< numint::cuhre, Cuba's deterministic adaptive cubature (Genz-Malik rules) */
   Vegas = 4,     /*!< numint::vegas, Cuba's Monte Carlo with importance sampling */
   Suave = 5,     /*!< numint::suave, Cuba's Monte Carlo with subregion sampling */
-  Divonne = 6    /*!< numint::divonne, Cuba's stratified sampling with a peak search */
+  Divonne = 6    /*!< numint::divonne, Cuba's stratified sampling with a peak search; the fastest for the A(e,e'p) amplitude (docs/integrator_benchmark.md, Part D), unreliable error estimate at tight precision */
 };
 
 /*! The integer that stands for a method, as used in the cache file names of the grids

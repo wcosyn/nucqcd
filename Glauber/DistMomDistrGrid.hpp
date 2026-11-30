@@ -41,7 +41,7 @@ public:
    * \param phi_grid gridsizein phi
    * \param pfsi_grid pointer to a fsi/ct grid
    * \param precision precision you want in the integrations
-   * \param integr which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); the integers 1 and 2 convert with nucqcd::integration_method()
+   * \param integr which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); ; Adaptive is the best choice for the Glauber grids (the Cuba methods work but are slower there, Divonne by 10x along z at 1e-3, see docs/integrator_benchmark.md, Part D); integers and names convert with nucqcd::integration_method()
    * \param max_Eval max number of evaluations
    * \param theta_rot [rad] rotation angle that connects momentum frame with glauberframe
    * \param homedir std::string that contains dir with all input, should be the ./share subdir of the project!

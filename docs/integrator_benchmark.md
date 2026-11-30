@@ -186,7 +186,9 @@ reference takes 2.6 s / 7.7 s), **Divonne 1.3e-6 / 1.5e-6 (0.9 s / 3.1 s)**, Veg
 2. **Divonne is worth trying where the integrand has cuts or the cross section is wanted at modest precision**: about
    3× faster than `cube_adaptive` on the A(e,e'p) amplitude at 1e-3 (same accuracy, 1e-6), and clearly the most accurate method
    on the step, kink and peak at 1e-5. Its results at the tightest requests should not be trusted blindly (see above).
-   This would change values at the 1e-6 level for the cross section and needs the author's decision; nothing was switched.
+   This would change values at the 1e-6 level for the cross section, so the default stays `cube_adaptive`; since 2026-11-30 Divonne is
+   selectable as an option (`integration_method("divonne")`; the optional integrator argument of `A_QE_cross`, `transp`, `transp_jlab12`
+   and `JlabPAC16_calc`) and documented as **the fastest option for the A(e,e'p) amplitude** in the classes `EMQECross`/`EMQEHadronCurrent`.
 3. **Vegas and Suave are not recommended**: the Monte Carlo error cannot be driven below 1e-5 to 1e-4 and Suave's estimate is
    unreliable. They remain available in `numint::cube` for completeness.
 4. The grid and cross-section classes call `numint::cube` and so drop Cuba's `fail`, error estimate and `prob` (only

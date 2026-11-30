@@ -29,7 +29,7 @@ void adap_intPm(numint::vector_d &, double costhetacm,EMQECross* pObs, MeanField
 //run ./transp [nucleus] [Q2,GeV^2] [Ein, MeV] [thetae, degr] [thickness] [current] [precision in integration] [userset FSI sigma] [screening sigma value]
 int main(int argc, char *argv[])
 {
-  nucqcd::RunLog runlog(argc, argv, {"nucleus", "Q2 [GeV^2]", "prec", "homedir"});
+  nucqcd::RunLog runlog(argc, argv, {"nucleus", "Q2 [GeV^2]", "prec", "homedir", "integrator"});
   
   // string homedir=nucqcd::share_dir;
   // double Q2=atof(argv[2])*1.E06;
@@ -59,7 +59,8 @@ int main(int argc, char *argv[])
   MeanFieldNucleusThick Nucleus(atoi(argv[1]),homedir);
   //Kinematics2to2 kin(.getMassA(),Carbon.getMassA_min_proton(),nucqcd::mass_p,"qsquared:wlab:pklab",atof(argv[1]),atof(argv[2]),atof(argv[3]));
   ElectronKinematics *elec = ElectronKinematics::CreateWithBeamEnergy(Ein);
-  EMQECross obs(*elec,&Nucleus,prec, IntegrationMethod::Adaptive, homedir, userset, screening);
+  IntegrationMethod integrator=(argc>5)? integration_method(std::string(argv[5])) : IntegrationMethod::Adaptive; // optional argv[5]: name or 1-6; divonne is the fastest
+  EMQECross obs(*elec,&Nucleus,prec, integrator, homedir, userset, screening);
 
 //   double k=sqrt(Q2+omega*omega);
 //   double Eout=Ein-omega;
