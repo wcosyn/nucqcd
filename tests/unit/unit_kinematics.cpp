@@ -218,3 +218,10 @@ TEST_CASE("Kinematics2to3: a format string without all variables of its scenario
                         std::make_pair(Kinematics2to3::kN, "costhn:kyphiycm:qsquared:qsquared:tgy:wtot")})
     CHECK_THROWS_WITH(make(c.first, c.second), ContainsSubstring("Format string is not sane!") && ContainsSubstring("Variables are missing"));
 }
+
+TEST_CASE("Kinematics2to3: a format string that gives no scenario at all is refused (was accepted, all vectors zero)", "[kinematics]") {
+  // only Q^2, six times: none of the variables selects a scenario, so until 2026-11 UpdateKinematics did nothing
+  for (auto ac : {Kinematics2to3::kK, Kinematics2to3::kY, Kinematics2to3::kN})
+    CHECK_THROWS_WITH(Kinematics2to3(1, ac, "qsquared:qsquared:qsquared:qsquared:qsquared:qsquared", 2.e5, 1800., 300., 0.5, 0.5, 0.5),
+                      ContainsSubstring("Format string is not sane!") && ContainsSubstring("No variable other than Q^2"));
+}

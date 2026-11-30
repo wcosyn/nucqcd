@@ -391,6 +391,14 @@ void Kinematics2to3::ReadFormatString(const char *format)
 	 << "Format string is not sane! (Variables are missing: it needs an energy of the system, the energy and the "
 	 << "polar angle of the first particle and the polar and azimuthal angle of the second one.)");
   }
+  else if( fKinSolution[0] == '-' ) {
+    // No scenario at all: only the variable Q^2 (given more than once) was recognised, none that selects
+    // a scenario. Until 2026-11 this was accepted and UpdateKinematics left all vectors at zero.
+    throw std::invalid_argument(nucqcd::ErrorMessage() << "ERROR in Kinematics2to3::ReadFormatString(const char*): "
+	 << "Format string is not sane! (No variable other than Q^2 was given: it needs an energy of the system, the "
+	 << "energy and the polar angle of the first particle and the polar and azimuthal angle of the second one, "
+	 << "or all Mandelstam variables.)");
+  }
   else if( fKinSolution[0] == '1' && fKinSolution[2] == 'L' )
     cerr << "WARNING in Kinematics2to3::ReadFormatString(const char*): "
 	 << "CAVEAT: risk of running into multiple solutions.\n"
