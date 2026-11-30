@@ -1,7 +1,25 @@
+# Python 3. Usage: fitscript.py Q2index numpoints costhetaindex signifier plot, then the W and ps index of each
+# point are asked interactively. Calls the programs bonusextrapolate, bonusextrapolate2 and parabfit of this
+# directory (build with BUILD_PROGS).
+#   NUCQCD_BIN      directory with the executables (default: <repository>/bin, next to this script's ../../bin)
+#   NUCQCD_RESULTS  directory for the .data.dat and .traj.dat files (default: ./results, created if needed)
 import numpy as np
+import os
 import sys
 import math, copy, cmath
 import shlex, subprocess
+
+BINDIR = os.environ.get('NUCQCD_BIN', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'bin'))
+RESULTDIR = os.environ.get('NUCQCD_RESULTS', os.path.join(os.getcwd(), 'results'))
+os.makedirs(RESULTDIR, exist_ok=True)
+
+def program(name):
+  """ Full path of one of the nucqcd executables, quoted for shlex.split. """
+  return shlex.quote(os.path.join(BINDIR, name))
+
+def resultfile(signifier, Q2index, costhetaindex, kind):
+  """ Path of a results file: kind is 'data' or 'traj'. """
+  return os.path.join(RESULTDIR, signifier+'.q'+str(Q2index)+'.'+str(costhetaindex)+'.'+kind+'.dat')
 
 def skipcomments(text):
   # The programs start (RunLog) and end their stdout with '# ' comment lines (command line, host, build,
@@ -40,19 +58,17 @@ def simplify(poly):
 
   # collect terms
   for term in poly:
-      if d.has_key(term[1]):
-	  d[term[1]] += term[0]
+      if term[1] in d:
+          d[term[1]] += term[0]
       else:
-	  d[term[1]] = term[0]
+          d[term[1]] = term[0]
 
   # remove terms with zero coefficient
-  for k in d.keys():
+  for k in list(d.keys()):
       if d[k] == 0:
-	  d.pop(k)
+          d.pop(k)
 
-  keys = d.keys()
-  keys.sort()
-  keys.reverse()
+  keys = sorted(d.keys(), reverse=True)
 
   for exponent in keys:
       newlist.append([d[exponent], exponent])
@@ -95,25 +111,25 @@ def interpolate(inputs, outputs):
 
   levels.append(outputs)
 
-  for i in xrange(count):
+  for i in range(count):
       if i == 0:
-	  continue
+          continue
 
       newlevel = []
 
-      for j in xrange(count):
-	  if j >= count - i:
-	      continue
+      for j in range(count):
+          if j >= count - i:
+              continue
 
-	  newlevel.append(floatorcomplex(levels[i - 1][j + 1] - levels[i - 1][j]) / (inputs[i + j] - inputs[j]))
+          newlevel.append(floatorcomplex(levels[i - 1][j + 1] - levels[i - 1][j]) / (inputs[i + j] - inputs[j]))
 
       levels.append(newlevel)
 
-  for i in xrange(count):
+  for i in range(count):
       in_poly = [[levels[i][0], 0]]
 
-      for j in xrange(i):
-	  in_poly = multiply(in_poly, [[1, 1], [-inputs[j], 0]])
+      for j in range(i):
+          in_poly = multiply(in_poly, [[1, 1], [-inputs[j], 0]])
 
       poly = add(poly, in_poly)
 
@@ -142,11 +158,11 @@ plot=int(sys.argv[5]) #yes or no?
 
 costhetar=-0.9+costhetaindex*0.2
 if(costhetar>1):
-  print 'illegal costhetaindex [0-9]'
+  print('illegal costhetaindex [0-9]')
   sys.exit()
   
 
-#filename='/home/wim/DeuteronDIS/fitcode/output/'+fitfile
+#filename=fitfile
 #calc=np.loadtxt(filename)
 
 #sigma=[['5.84321e+01','3.59042e+01','4.76730e+01','5.10952e+01','6.18136e+01'],
@@ -162,9 +178,9 @@ pscom=[0.078,0.093,0.110,0.135]
 
 
 Q2=Qcom[Q2index]
-print 'Computing for Q2 = '+str(Q2)+'GeV^2'
-print 'Using fit from deeps analysis for sigma, fixed beta and epsilon'
-print r'cos(\theta_r) = '+str(costhetar)
+print('Computing for Q2 = '+str(Q2)+'GeV^2')
+print('Using fit from deeps analysis for sigma, fixed beta and epsilon')
+print(r'cos(\theta_r) = '+str(costhetar))
 sigma=np.ones((2,5))
 beta=np.ones((2,5))
 eps=np.ones((2,5))
@@ -178,32 +194,32 @@ Wpoints=np.zeros(numpoints)
 Windex=np.zeros(numpoints)
 pspoints=np.zeros(numpoints)
 psindex=np.zeros(numpoints)
-print 'Possible values for W (GeV):'+ str(Wcom)
-print 'Possible values for ps (GeV) :'+ str(pscom)
+print('Possible values for W (GeV):'+ str(Wcom))
+print('Possible values for ps (GeV) :'+ str(pscom))
 
 #get points to which we will perform the fit
 #successive points should be decreasing in W (go up in Bjorken x), and strict decreasing in ps (go down in offshellness of p_i)
 #Bjorken x along the trajectory should be <0.5 because there we have good limits on the structure function
 for i in np.arange(0,numpoints):
-  print 'Enter W index for point '+str(i+1)+' of '+str(numpoints)+' [0-4]:'
-  val=int(raw_input(''))
+  print('Enter W index for point '+str(i+1)+' of '+str(numpoints)+' [0-4]:')
+  val=int(input(''))
   Windex[i]=val
   Wpoints[i]=Wcom[val]
   if (val<0 or val>4): 
-    print 'illegal value'
+    print('illegal value')
     sys.exit()  
   if (i!=0 and Wpoints[i]>Wpoints[i-1]):
-    print 'indexes of W should be descending row'
+    print('indexes of W should be descending row')
     sys.exit()
-  print 'Enter ps index for point '+str(i+1)+' of '+str(numpoints)+' [0-3]:'
-  val=int(raw_input(''))
+  print('Enter ps index for point '+str(i+1)+' of '+str(numpoints)+' [0-3]:')
+  val=int(input(''))
   psindex[i]=val
   pspoints[i]=pscom[val]
   if (val<0 or val>4): 
-    print 'illegal value'
+    print('illegal value')
     sys.exit()
   if (i!=0 and psindex[i]>=psindex[i-1]):
-    print 'indexes of ps should be strict descending row'
+    print('indexes of ps should be strict descending row')
     sys.exit()
 
 
@@ -220,20 +236,24 @@ massoff=np.sqrt(Einoff*Einoff-pspoints*pspoints)
 tprime = massi*massi-massoff*massoff
 xprime=Q2/(Wpoints*Wpoints-massoff*massoff+Q2)
 
-print "ps:", pspoints
-print "x':",xprime
-print "t':",tprime
-print "W:", Wpoints
+print("ps:", pspoints)
+print("x':",xprime)
+print("t':",tprime)
+print("W:", Wpoints)
 
 
-print 'final x value' +str(xprime[numpoints-1])+'):'
+print('final x value' +str(xprime[numpoints-1])+'):')
 #print 'Give x value (x must be larger than '+str(xprime[numpoints-1])+'):'
-#xfinal=float(raw_input(''))
+#xfinal=float(input(''))
 #if(xfinal<xprime[numpoints-1]):
   #print 'not a good x value'
   #sys.exit()
-xfinal=Q2/(Wpoints*Wpoints-massi*massi+Q2)
-print xfinal
+# x of the extrapolation point, a single number: the on-shell x at the W of the last data point. (Until 2026-11 this
+# was the array over all W points, which the C++ programs got as three arguments, x = 0 and F2ref = nan. A scalar
+# was clearly meant, the commented-out code above read one; the choice of the last point is a guess, not
+# confirmed. The script is probably not used for any result.)
+xfinal=(Q2/(Wpoints*Wpoints-massi*massi+Q2))[numpoints-1]
+print(xfinal)
 
 #sys.exit()
 
@@ -244,25 +264,25 @@ for i in np.arange(0,numpoints):
   #and put output in array
   #output is [xprime,W,pr,costhetar,alphar,t',F2extrpw ,F2extrFSI,F2ref,bonusdata,bonuserror]
   #alpha_r isn't used anywhere in the code, just for reference I guess (check difference over all points)
-  commandline='/home/wim/Code/trunk/bin/bonusextrapolate 0 ' +str(Q2index)+' '+str(Windex[i])+' '+str(psindex[i])+' '+str(costhetaindex)+' 3 1 '+str(xfinal)
+  commandline=program('bonusextrapolate')+' 0 ' +str(Q2index)+' '+str(Windex[i])+' '+str(psindex[i])+' '+str(costhetaindex)+' 3 1 '+str(xfinal)
   #print commandline
   args=shlex.split(commandline)
-  prun=subprocess.Popen(args, stdout=subprocess.PIPE)
+  prun=subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
   outarray=shlex.split(skipcomments(prun.communicate()[0]))
   if i==0: 
     datacomparray=[outarray]
   else:
     datacomparray=np.append(datacomparray,[outarray],0)
   if(Q2index>0):
-    commandline='/home/wim/Code/trunk/bin/bonusextrapolate 1 ' +str(Q2index)+' '+str(Windex[i])+' '+str(psindex[i])+' '+str(costhetaindex)+' 3 1 '+str(xprime[0])
-    print commandline
+    commandline=program('bonusextrapolate')+' 1 ' +str(Q2index)+' '+str(Windex[i])+' '+str(psindex[i])+' '+str(costhetaindex)+' 3 1 '+str(xprime[0])
+    print(commandline)
     args=shlex.split(commandline)
-    prun=subprocess.Popen(args, stdout=subprocess.PIPE)
+    prun=subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
     outarray=shlex.split(skipcomments(prun.communicate()[0]))
     datacomparray=np.append(datacomparray,[outarray],0)
     
 
-f = open('/home/wim/Calculations/Bonus/results/'+signifier+'.q'+str(Q2index)+'.'+str(costhetaindex)+'.data.dat', 'w')
+f = open(resultfile(signifier,Q2index,costhetaindex,'data'), 'w')
 for i in np.arange(0, numpoints):
   f.write(' '.join(n for n in datacomparray[i][:])+'\n')
 if(Q2index>0):
@@ -285,10 +305,10 @@ Wpointsfinal=np.sqrt((MASSD-massr)*(MASSD-massr)-Q2+Q2/xprimefinal)
 
 #pspoints=np.append(pspoints,0.)
 #Wpoints=np.append(Wpoints,Wpointsfinal)
-print "final W", Wpointsfinal
+print("final W", Wpointsfinal)
 
 #here we try to find a trajectory 
-print "interpolating..."
+print("interpolating...")
 
 #xprime as a function of p_s
 poly1=interpolate(pspoints,xprime)
@@ -302,8 +322,8 @@ poly2=[[(xprime[numpoints-1]-xfinal)/math.pow(pspoints[numpoints-1],2),2],[xprim
 
 #poly2=interpolate([pspoints[numpoints-1],0.],[Wpoints[numpoints-1],Wpointsfinal])
 
-print "calculating trajectory...."
-f = open('/home/wim/Calculations/Bonus/results/'+signifier+'.q'+str(Q2index)+'.'+str(costhetaindex)+'.traj.dat', 'w')
+print("calculating trajectory....")
+f = open(resultfile(signifier,Q2index,costhetaindex,'traj'), 'w')
 
 #trajectory part in between data points used
 for j in np.arange(0,40):
@@ -317,10 +337,10 @@ for j in np.arange(0,40):
   xtprime = massi*massi-xmassoff*xmassoff
   W=Wpoints[0]
 
-  commandline='/home/wim/Code/trunk/bin/bonusextrapolate2 1 ' +str(Q2*1.E06)+' '+str(W*1.E03)+' '+str(ps*1.E03)+' '+str(costhetaindex)+' 3 1 '+str(xfinal)
+  commandline=program('bonusextrapolate2')+' 1 ' +str(Q2*1.E06)+' '+str(W*1.E03)+' '+str(ps*1.E03)+' '+str(costhetaindex)+' 3 1 '+str(xfinal)
   #print commandline
   args=shlex.split(commandline)
-  prun=subprocess.Popen(args, stdout=subprocess.PIPE)
+  prun=subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
   outarray=shlex.split(skipcomments(prun.communicate()[0]))
   f.write(' '.join(n for n in outarray))
   f.write('\n')
@@ -339,22 +359,22 @@ for j in np.arange(0,60):
   W=Wpoints[0]
   #print j, ps, xtprime, W, xxprime
 
-  commandline='/home/wim/Code/trunk/bin/bonusextrapolate2 1 ' +str(Q2*1.E06)+' '+str(W*1.E03)+' '+str(ps*1.E03)+' '+str(costhetaindex)+' 3 1 '+str(xprime[0])
+  commandline=program('bonusextrapolate2')+' 1 ' +str(Q2*1.E06)+' '+str(W*1.E03)+' '+str(ps*1.E03)+' '+str(costhetaindex)+' 3 1 '+str(xprime[0])
   args=shlex.split(commandline)
-  prun=subprocess.Popen(args, stdout=subprocess.PIPE)
+  prun=subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
   outarray=shlex.split(skipcomments(prun.communicate()[0]))
   f.write(' '.join(n for n in outarray))
   f.write('\n')
 f.close()
 
-print "Finished calculating trajectory"
+print("Finished calculating trajectory")
 
 
-print signifier, Q2index, costhetaindex
-calcresult=np.loadtxt('/home/wim/Calculations/Bonus/results/'+signifier+'.q'+str(Q2index)+'.'+str(costhetaindex)+'.traj.dat') #trajectory calculations results
-data=np.loadtxt('/home/wim/Calculations/Bonus/results/'+signifier+'.q'+str(Q2index)+'.'+str(costhetaindex)+'.data.dat')
+print(signifier, Q2index, costhetaindex)
+calcresult=np.loadtxt(resultfile(signifier,Q2index,costhetaindex,'traj')) #trajectory calculations results
+data=np.loadtxt(resultfile(signifier,Q2index,costhetaindex,'data'))
 
-print "Calculating quadratic fit to data using info from theoretical curve..."
+print("Calculating quadratic fit to data using info from theoretical curve...")
 ##minimum of the curve does not depend on model, we use that here to fix tmin
 #F2min=1.
 #tmin=0
@@ -365,7 +385,7 @@ print "Calculating quadratic fit to data using info from theoretical curve..."
 
 #print "Minimum in calc fsi curve is for t' = ", tmin
 
-commandlinepre='/home/wim/Code/trunk/bin/parabfit '
+commandlinepre=program('parabfit')+' '
 if(Q2index>0):
   commandlinepre+=str(numpoints*2)
 else:
@@ -376,19 +396,19 @@ if(Q2index>0):
   for i in np.arange(0,numpoints):
     commandlinepre+=' '+str(data[numpoints+i,5])+' '+str(data[numpoints+i,9])+' '+str(data[numpoints+i,10])
 
-print commandlinepre
+print(commandlinepre)
 #central data value
-print "Fit 1 starting, calling Minuit..."  
-prun=subprocess.Popen(shlex.split(commandlinepre), stdout=subprocess.PIPE)
+print("Fit 1 starting, calling Minuit...")
+prun=subprocess.Popen(shlex.split(commandlinepre), stdout=subprocess.PIPE, text=True)
 fitoutput=shlex.split(skipcomments(prun.communicate()[0]))
 aa=float(fitoutput[-3])
 bb=float(fitoutput[-2])
 cc=float(fitoutput[-1])
 
 parafit1=[[aa,2],[-2.*aa*bb,1],[aa*bb*bb+cc,0]]
-print aa, -2.*aa*bb, aa*bb*bb+cc
+print(aa, -2.*aa*bb, aa*bb*bb+cc)
 
-print "making a parabole fit to data points in the low x region"
+print("making a parabole fit to data points in the low x region")
 fitfunc=lambda p, x: p[0]*x*x+p[1]*x+p[2]
 errfunc = lambda p, x, y: fitfunc(p, x) - y
 p0 = [1., -1., 1.] # Initial guess for the parameters
@@ -430,12 +450,12 @@ else:
 #p3, success = optimize.leastsq(errfunc, p0[:], args=(calcresult[lower:upper,5],calcresult[lower:upper,7]))  
 #parab3=[[p3[0],2],[p3[1],1],[p3[2],0]]
 
-print '\n\n\n***********************************\nResult for F2 at Q2 = '+str(Q2)+' and x = '+str(xfinal)+':'
-print 'middle: '+str(apply(parafit1,0.))
-print 'CB value: '+str(calcresult[0,8])
+print('\n\n\n***********************************\nResult for F2 at Q2 = '+str(Q2)+' and x = '+str(xfinal)+':')
+print('middle: '+str(apply(parafit1,0.)))
+print('CB value: '+str(calcresult[0,8]))
 
 if(plot):
-  print "Preparing plot"
+  print("Preparing plot")
   mpl.rcParams['font.size'] = 12
   mpl.rcParams['axes.titlesize'] = 'larger'
   mpl.rcParams['xtick.labelsize'] = 'small'
@@ -475,11 +495,11 @@ if(plot):
   #p.legend(plots,title, prop=fontprop, bbox_to_anchor=(0., 0.), loc=3, borderaxespad=0.)
   ##p.axis([0,6,0,0.65])
   #p.text(0.5,-0.1,'$t^\prime [\mathrm{GeV}^2]$',horizontalalignment='center',
-	    #verticalalignment='bottom',transform=ax.transAxes, fontsize=20)
+            #verticalalignment='bottom',transform=ax.transAxes, fontsize=20)
   #p.text(-0.12,0.14,r'$F_{2N}$',horizontalalignment='left',
-	    #verticalalignment='center',rotation='vertical',transform=ax.transAxes, fontsize=20)
+            #verticalalignment='center',rotation='vertical',transform=ax.transAxes, fontsize=20)
   #p.text(0.17,0.9,r'$x=$'+str(xfinal)+r'$, Q^2=$'+str(Q2)+r'GeV$^2$, $\cos\theta=$'+str(costhetar),horizontalalignment='left',
-	    #verticalalignment='bottom',transform=ax.transAxes, fontsize=20)
+            #verticalalignment='bottom',transform=ax.transAxes, fontsize=20)
   #ticks=ax.xaxis.get_major_ticks()
   #for i in np.arange(1,len(ticks),2):
     #ticks[i].label1On = False
@@ -510,14 +530,14 @@ if(plot):
   leg=p.legend(plots,title, prop=fontprop, bbox_to_anchor=(0., 0.), loc=3, borderaxespad=0.)
   leg.get_frame().set_alpha(0)
   #p.axis([0,6,0,0.65]
-  p.text(0.93,-0.13,'$t^\prime [\mathrm{GeV}^2]$',horizontalalignment='center',
-	    verticalalignment='bottom',transform=ax.transAxes, fontsize=20)
+  p.text(0.93,-0.13,r'$t^\prime [\mathrm{GeV}^2]$',horizontalalignment='center',
+            verticalalignment='bottom',transform=ax.transAxes, fontsize=20)
   p.text(-0.14,0.8,r'$F_{2N}^{extr}$',horizontalalignment='left',
-	    verticalalignment='center',rotation='vertical',transform=ax.transAxes, fontsize=20)
+            verticalalignment='center',rotation='vertical',transform=ax.transAxes, fontsize=20)
   p.text(0.17,0.9,r'$x=$'+str("%0.2f" % xprime[0])+r'$, Q^2=$'+str(Q2)+r'GeV$^2$,$\cos\theta=$'+str(costhetar),horizontalalignment='left',
-	    verticalalignment='bottom',transform=ax.transAxes, fontsize=20)
+            verticalalignment='bottom',transform=ax.transAxes, fontsize=20)
   p.text(0.17,0.8,r'$F_{2N}=$'+str("%0.4f" % apply(parafit1,0.)),horizontalalignment='left',
-	    verticalalignment='bottom',transform=ax.transAxes, fontsize=20)
+            verticalalignment='bottom',transform=ax.transAxes, fontsize=20)
   ax.tick_params(direction='in', pad=6)
   ticks=ax.xaxis.get_major_ticks()
   for i in np.arange(1,len(ticks),2):
