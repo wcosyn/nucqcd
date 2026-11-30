@@ -1,3 +1,4 @@
+// Written by Camille Colle. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 #ifndef CLASS_GRIDTHICK_NUCLEUS_SCX_HPP
 #define CLASS_GRIDTHICK_NUCLEUS_SCX_HPP
 

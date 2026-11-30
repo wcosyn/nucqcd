@@ -1,3 +1,4 @@
+// Written by Camille Colle. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 #ifndef GLAUBERGRIDTHICK_SCX_HPP
 #define GLAUBERGRIDTHICK_SCX_HPP
 

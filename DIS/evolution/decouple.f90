@@ -1,3 +1,4 @@
+! Written by Adam Freese. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 module decouple
   ! A module to decouple the PDFs/GPDs for evolution,
   ! or to recombine them into the "physical" PDFs/GPDs after evolution.

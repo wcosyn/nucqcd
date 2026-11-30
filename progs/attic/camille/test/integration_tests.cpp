@@ -1,3 +1,4 @@
+// Written by Camille Colle. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 /** \file
   * Here is a very basic test of the integrators
   * the functions are structs which contain a field

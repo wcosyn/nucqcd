@@ -1,3 +1,7 @@
+// This file is derived from ROOT (https://root.cern), the class(es) TLorentzVector, by Pasha Murat and Peter Malzacher.
+// ROOT: Copyright (C) 1995-2000, Rene Brun and Fons Rademakers. All rights reserved. ROOT is licensed under the GNU
+// Lesser General Public License, version 2.1 or later (the LICENSE file of ROOT). LGPL-2.1-or-later code can be
+// combined with the GPL-3.0-or-later of nucqcd, see THIRD_PARTY.md and LICENSE.
 // The functions that ROOT 6.40 compiles into libPhysics (TLorentzVector.cxx), with ROOT's formulas.
 // Compiled with -ffp-contract=off, see Vector3.cpp.
 #include <Tools/Core/LorentzVector.hpp>

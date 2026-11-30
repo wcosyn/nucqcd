@@ -1,3 +1,4 @@
+# Written by Camille Colle. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 import pylab as pl
 from nd_binner import proj
 

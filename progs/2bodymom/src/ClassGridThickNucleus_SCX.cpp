@@ -1,3 +1,4 @@
+// Written by Camille Colle. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 #include "ClassGridThickNucleus_SCX.hpp"
 #include <gsl/gsl_sf_bessel.h>
 #include <Integrator/numint/numint.hpp>
