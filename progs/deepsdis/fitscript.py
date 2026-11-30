@@ -248,7 +248,11 @@ print('final x value' +str(xprime[numpoints-1])+'):')
 #if(xfinal<xprime[numpoints-1]):
   #print 'not a good x value'
   #sys.exit()
-xfinal=Q2/(Wpoints*Wpoints-massi*massi+Q2)
+# x of the extrapolation point, a single number: the on-shell x at the W of the last data point. (Until 2026-11 this
+# was the array over all W points, which the C++ programs got as three arguments, x = 0 and F2ref = nan. A scalar
+# was clearly meant, the commented-out code above read one; the choice of the last point is a guess, not
+# confirmed. The script is probably not used for any result.)
+xfinal=(Q2/(Wpoints*Wpoints-massi*massi+Q2))[numpoints-1]
 print(xfinal)
 
 #sys.exit()
