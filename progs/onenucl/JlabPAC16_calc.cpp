@@ -20,7 +20,7 @@ using namespace nucqcd;
 
 int main(int argc, char *argv[])
 {
-  nucqcd::RunLog runlog(argc, argv, {"Ebeam", "Q2", "omega", "pm", "cos(phi)", "sharedir"});
+  nucqcd::RunLog runlog(argc, argv, {"Ebeam", "Q2", "omega", "pm", "cos(phi)", "sharedir", "integrator"});
 
   double Ebeam=atof(argv[1]);
   double Q2=atof(argv[2]);
@@ -33,7 +33,7 @@ int main(int argc, char *argv[])
   double scr=1.;//atof(argv[5]);
   //int nucleus=1;//atoi(argv[6]);
   double prec=1.E-05;//atof(argv[7]);
-  IntegrationMethod integrator=IntegrationMethod::Adaptive;//atoi(argv[8]);
+  IntegrationMethod integrator=(argc>7)? integration_method(std::string(argv[7])) : IntegrationMethod::Adaptive; // optional argv[7]: name or 1-6; divonne is the fastest
   int thick=1;//atoi(argv[9]);
   int maxEval=20000;//atoi(argv[10]);
   

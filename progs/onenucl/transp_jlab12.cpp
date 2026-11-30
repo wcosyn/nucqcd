@@ -27,7 +27,7 @@ void adap_intPm(numint::vector_d &, double costhetacm,EMQECross* pObs, MeanField
 //run ./transp_jlab12 [Q2,GeV^2] [Ein, MeV] [precision in integration] [userset coherence length factor] [userset initial sigma CT value]
 int main(int argc, char *argv[])
 {
-  nucqcd::RunLog runlog(argc, argv, {"nucleus", "Ein [GeV]", "Q2 [GeV^2]", "prec", "lc_mod", "nkt_mod"});
+  nucqcd::RunLog runlog(argc, argv, {"nucleus", "Ein [GeV]", "Q2 [GeV^2]", "prec", "lc_mod", "nkt_mod", "integrator"});
   
   string homedir=nucqcd::share_dir;
   //kinematics input
@@ -51,7 +51,8 @@ int main(int argc, char *argv[])
   //create objects for nucleus, kinematics and cross section
   MeanFieldNucleusThick Nucleus(atoi(argv[1]),homedir);
   ElectronKinematics *elec = ElectronKinematics::CreateWithBeamEnergy(Ein);
-  EMQECross obs(*elec,&Nucleus,prec, IntegrationMethod::Adaptive, homedir, userset, screening);
+  IntegrationMethod integrator=(argc>7)? integration_method(std::string(argv[7])) : IntegrationMethod::Adaptive; // optional argv[7]: name or 1-6; divonne is the fastest
+  EMQECross obs(*elec,&Nucleus,prec, integrator, homedir, userset, screening);
 
   //arrays to collect results
   //all levels (glauber, pw) + total proton + total neutron    

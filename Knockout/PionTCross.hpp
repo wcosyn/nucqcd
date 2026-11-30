@@ -33,7 +33,7 @@ public:
    * \param userset do we want to set sigma ourselves?
    * \param usersigma [mb] user chosen value of sigma_tot rho-nucleon scattering
    * \param precision precision you want in the integrations
-   * \param integrator which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); the integers 1 and 2 convert with nucqcd::integration_method()
+   * \param integrator which integrator: numint::IntegrationMethod::Romberg (numint::cube_romb) or numint::IntegrationMethod::Adaptive (numint::cube_adaptive); ; the Cuba methods also work but were only benchmarked on the A(e,e'p) amplitude and the Glauber grids (docs/integrator_benchmark.md, Part D); integers and names convert with nucqcd::integration_method()
    * \param maxEval max # of function evaluations in the pm integration
    */
   PionTCross(const int nucleus, const double pmax, const std::string dir, 
