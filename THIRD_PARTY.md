@@ -55,8 +55,8 @@ by another set).
 | `Tools/StructureFunctions/R199x.f` | R1990 (and R1998) parametrization of R = sigma_L / sigma_T | L. W. Whitlow et al., Phys. Lett. B250 (1990) (R1990; R1998 is the later update) |
 | `Tools/StructureFunctions/F1F209_test.f` | Christy-Bosted fits of inclusive electron scattering | M. E. Christy and P. E. Bosted, Phys. Rev. C77, 065206 (2008) and C81, 055213 (2010) |
 | `Glauber/global2009.f` | GLOBAL, Dirac optical potentials for elastic proton scattering | S. Hama, E. D. Cooper, B. C. Clark, R. L. Mercer (Ohio State University) |
-| `docs/reference-code/nn_amplitudes/` | NN amplitude code (`bystricky.f`, `fpn_chex.f`) and tables | not recorded |
-| `share/input/` (mean-field radial wave functions `*.radial*.bound`, `ampl.txt`, `*.inp`, `pipp_*`, `cqsm/`, `qmc/`), `share/nuclei/`, `share/expdata/` (DEEPS, BONuS data) | input data | provenance to be filled in by the author; the correlation grids `CorrGrid.*` and the GPD grids `share/gpd_deutgrids/` are computed with this code |
+| `docs/reference-code/nn_amplitudes/` | NN amplitude code (`bystricky.f`, `fpn_chex.f`) and tables | a variety of sources, no longer recorded |
+| `share/input/` (mean-field radial wave functions `*.radial*.bound`, `ampl.txt`, `*.inp`, `pipp_*`, `cqsm/`, `qmc/`), `share/nuclei/`, `share/expdata/` (DEEPS, BONuS data) | input data | a variety of sources in the physics community (publications, colleagues, collaborations), mostly no longer recorded and not recoverable; terms unknown. The correlation grids `CorrGrid.*` and the GPD grids `share/gpd_deutgrids/` are computed with this code |
 
 ## 4. Parametrizations coded from publications
 
