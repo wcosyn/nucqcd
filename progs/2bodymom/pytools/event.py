@@ -1,3 +1,4 @@
+# Written by Camille Colle. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 import numpy as np
 # just a container class for cleaner & shorter code
 # should characterize the kinematics of a 2 nucleon 

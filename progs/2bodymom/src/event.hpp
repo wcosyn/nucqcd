@@ -1,3 +1,4 @@
+// Written by Camille Colle. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 #ifndef __EVENT_HPP__
 #define __EVENT_HPP__
 

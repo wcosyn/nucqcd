@@ -1,3 +1,4 @@
+# Written by Camille Colle. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 import numpy as np
 from nd_list import nd_list
 from nd_discrete_sampler import nd_sampler

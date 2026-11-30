@@ -76,7 +76,7 @@ Fortran parametrizations against LHAPDF (item below); and the retirement of the 
    only the named `printFsi_*_grid` functions are left, low priority.
 3. **Smaller items:** ~~other integration algorithms in `numint::cube`~~ (done, #118, #121; benchmarked: `cube_adaptive` stays the default, Divonne is the fastest option for the A(e,e'p) amplitude and is selectable (optional integrator argument of `A_QE_cross`, `transp`, `transp_jlab12`, `JlabPAC16_calc`; documented in the Knockout classes), see Part D of `docs/integrator_benchmark.md`), ~~the hard-coded paths left in `fitscript.py`~~ (done, #129; the `xfinal` guess is in the paragraph above), reporting the Suave bug to the Cuba authors, `Resonance` stays in the DIS library although
    only the archived class used it.
-4. **Last:** the README (currently a stub; step 8 lists what it must cover). The license is decided (2026-11-30, #130: GPL-3.0-or-later; open: Philip Hacker's consent, the provenance of the data in `share/`, optional SPDX headers).
+4. **Last:** the README (currently a stub; step 8 lists what it must cover). The license is decided (2026-11-30, #130: GPL-3.0-or-later; open: the provenance of the data in `share/`, optional SPDX headers).
 
 **Open choices for the author:** which of the open leads to take up first; the README (step 8)
 comes last.
@@ -1477,14 +1477,13 @@ Write this last, after the refactors, so it describes the final layout and uses 
 - [x] **License** (added 2026-11-23; decided by the author 2026-11-30, #130). **GPL-3.0-or-later** for nucqcd's own code:
   GSL, LHAPDF, PARTONS (GPL-3) and the cubature code in `libIntegrator` (GPL-2-or-later) make the programs GPL anyway.
   Done: `LICENSE` (GPL-3 text), a "License" section in the README, and `THIRD_PARTY.md`, which lists (1) code of colleagues and friends (Klaas Vantournhout for `numint`, Adam Freese for `DIS/evolution`, Camille Colle for the SCX and
-  2-nucleon code), included without explicit confirmation, in the expectation that they do not object, with their authorship shown in the files
-  and in HISTORY.md (the `DIS/evolution` files got a header comment), (2) the ROOT-derived files (`Vector3`, `LorentzVector`, `Rotation`, `MathUtil`, LGPL-2.1+;
+  2-nucleon code, Philip Hacker, mentored by the author, for the weak QE code), included without explicit confirmation, in the expectation that they do not object, with their authorship shown in the files
+  and in HISTORY.md (the `DIS/evolution` files and all of Camille Colle's source files got a header comment), (2) the ROOT-derived files (`Vector3`, `LorentzVector`, `Rotation`, `MathUtil`, LGPL-2.1+;
   each now starts with a notice; **wording to confirm**), (3) the code and data of other people with **unknown terms**, passed on
   when codes were shared freely and not covered by the GPL statement (the He3 code from the Bochum group via M. Sargsian, Alekhin, CTEQ, HMRS,
   GRSV, R1990, Christy-Bosted, GLOBAL, the NN amplitude reference code, and the input data in `share/`, whose provenance the author
   still has to fill in), (4) parametrizations from publications, (5) the downloaded Cuba (LGPL-3), cubature, Minuit2 and Catch2,
-  (6) the linked dependencies. The institutions (FIU, UGent) make no claim (author, 2026-11-30). **Open:** Philip Hacker (weak QE code in
-  master) has not been told; no SPDX headers were added to the source files (the `LICENSE` and the README cover the
+  (6) the linked dependencies. The institutions (FIU, UGent) make no claim (author, 2026-11-30). **Open:** no SPDX headers were added to the source files (the `LICENSE` and the README cover the
   repository as a whole; a mechanical follow-up if wanted); the provenance of the data in `share/input`, `share/nuclei`, `share/expdata`.
 
 ## 9. Decouple from ROOT where possible ✅

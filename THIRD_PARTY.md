@@ -20,10 +20,10 @@ them wishes otherwise (another attribution, another license for their part, or r
 |---|---|---|
 | `numint`, the integration routines | `Integrator/numint/` (Camille Colle later updated it) | Klaas Vantournhout (Ghent University 2004-2009, GSI Helmholtzzentrum), named in the file headers |
 | QCD evolution | `DIS/evolution/` (Fortran 90) | Adam Freese, named in a header comment of each file |
-| SCX grids, 2-nucleon knockout / pair c.m. momentum programs | `progs/2bodymom`, `progs/attic/camille`, `Glauber/ClassGridThick_SCX.*` | Camille Colle (2013-2016), named where the files carry an `@author` line, otherwise in HISTORY.md |
+| SCX grids, 2-nucleon knockout / pair c.m. momentum programs | `progs/2bodymom`, `progs/attic/camille`, `Glauber/ClassGridThick_SCX.*` (all of it) | Camille Colle (2013-2016), named in each source file |
+| Weak (neutrino) quasi-elastic knockout, MINERvA and MiniBooNE comparisons | `Knockout/WeakQE*`, `progs/neutrinoQE` | Philip Hacker (2016-11 to 2017-01, written under the author's mentoring; no longer in the field), named in the `WeakQE*` files |
 
-**Contributors who have not been told at all (their code is in the repository):** Philip Hacker (neutrino QE:
-`Knockout/WeakQE*`, `progs/neutrinoQE`). Alan Sosa's work is not in master (tag `archive/Alan`).
+Alan Sosa's work (2024) is not in master (tag `archive/Alan`).
 
 ## 2. Code derived from ROOT (LGPL-2.1-or-later)
 

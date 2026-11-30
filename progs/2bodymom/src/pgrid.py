@@ -1,3 +1,4 @@
+# Written by Camille Colle. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 import numpy as np
 import pylab as pl
 import sys

@@ -1,3 +1,4 @@
+// Written by Camille Colle. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 #include <Glauber/ClassGridThick_SCX.hpp>
 #include <Tools/Core/GridCache.hpp>
 

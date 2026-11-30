@@ -1,3 +1,4 @@
+// Written by Camille Colle. Part of nucqcd, see THIRD_PARTY.md (license) and docs/HISTORY.md.
 #include <iostream>
 #include <Knockout/EMQEHadronCurrent.hpp>
 #include <Tools/Kinematics/Kinematics2to2.hpp>
