@@ -30,6 +30,9 @@ Traces of the earlier hosts in the git history:
 - **Camille Colle** (2013 – 2016): semiclassical single-charge-exchange (SCX) grids and the
   2-nucleon knockout / pair c.m. momentum programs (`progs/2bodymom`, the `progs/camille` programs,
   `ClassGridThick_SCX` in Glauber). Camille also updated the bundled Cuba (then 3.3) and `numint`.
+- **Klaas Vantournhout** (Ghent University 2004-2009, GSI): the `numint` integration routines (`Integrator/numint`),
+  bundled from the beginning and later updated by Camille Colle.
+- **Adam Freese** (2018): the QCD evolution code in Fortran 90 (`DIS/evolution`), added 2018-06 together with `progs/F2_largex_fit`.
 - **Philip Hacker** (2016-11 – 2017-01): neutrino QE scattering, including the weak knockout
   currents in `Knockout/WeakQE*`, the hydrogen cross section, and comparisons with MINERvA and MiniBooNE
   (`progs/Minerva`, later folded into `progs/neutrinoQE`).

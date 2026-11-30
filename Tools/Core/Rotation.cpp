@@ -1,3 +1,7 @@
+// This file is derived from ROOT (https://root.cern): Copyright (C) 1995 Rene Brun and Fons Rademakers and the ROOT
+// contributors, licensed under the GNU Lesser General Public License, version 2.1 or later. It may be used under the
+// terms of the GPL-3.0-or-later of nucqcd (LGPL-2.1-or-later code can be combined with GPL-3.0 code), see
+// THIRD_PARTY.md and LICENSE.
 // The functions that ROOT 6.40 compiles into libPhysics (TRotation.cxx, TLorentzRotation.cxx), with
 // ROOT's formulas. Compiled with -ffp-contract=off, see Vector3.cpp.
 #include <Tools/Core/Rotation.hpp>

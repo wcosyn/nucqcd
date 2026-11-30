@@ -27,7 +27,7 @@ same PR.
 | 5 | Low-risk modernization | ✅ done: `-fopenmp`, Fortran interop (#11), constants (#13, #14), grid cache (#15–#17), ownership (#23), exceptions (#24), Doxygen (#10, #25–#30, #32, #34–#39: no warnings left) |
 | 6 | Structural refactors | 🔶 done: constants macros (#41), `NuclStructure` merge (#42), code layout (`Tools` split #52, prefixed includes and `.hpp` #53, namespace `nucqcd` #65, the `T*` classes renamed #76, the `TNamed` leftovers #78), `Model`/`Cross` renamed (#53), MPI retired (#54), integrator benchmark (#61), precision reporting (#62), integrator option 0 removed (#69), CRLF to LF (#66), long files split (#70), `GetVar*` table (#71), model names as enumerations (#72), the long `TKinematics2to3` functions split (#74) and the crash they showed fixed (#75), the thick Glauber grids deduplicated (#77); `rombergerN` removed from the libraries (#82); copy-paste comments and a duplicate header guard (#86); the integration method as an enumeration with one dispatch function (#87, #88); the Glauber abstract classes reduced from seven to two (#92); the raw grid arrays replaced by `Grid3D` and `std::vector` (#93, #94); the long Glauber files split (#96); the off-axis thick grids in the frame of the particle (#97, 20 to 100 times faster, values change by up to a few 1e-3); parallel grid filling (#104, #107, #114); to do: the hard-coded paths, optional other integration algorithms |
 | 7 | Unbundle Cuba and cubature | ✅ done: Cuba (#67), cubature (cubature 1.0.4 downloaded and patched; results of integrands with steps change at the 1e-6 to 1e-2 level, `-DCUBATURE_LEGACY_SPLIT=yes` reproduces the old ones) |
-| 8 | Repository README | ⬜ (last, after 9, 10 and 11) |
+| 8 | License and repository README | 🔶 license done (GPL-3.0-or-later, `THIRD_PARTY.md`, #130); the README is still a stub (last) |
 | 9 | Decouple from ROOT where possible | ✅ done: phases 1–5 (#44, #45, #50, #55, #56, #58), phase 6: GPD generators (#59) and the fits on the standalone Minuit2 (#73). ROOT is only used by the test `unit_vectors` |
 | 10 | LHAPDF interface for the nucleon structure functions | ✅ done (#46), including MSTW through LHAPDF |
 | 11 | Run bookkeeping (provenance) for all programs | ✅ done: design and `RunLog` (#49), `Bookkeep` replaced in its 8 programs (#51), `RunLog` in all other non-attic programs (#64) |
@@ -76,9 +76,9 @@ Fortran parametrizations against LHAPDF (item below); and the retirement of the 
    only the named `printFsi_*_grid` functions are left, low priority.
 3. **Smaller items:** ~~other integration algorithms in `numint::cube`~~ (done, #118, #121; benchmarked: `cube_adaptive` stays the default, Divonne is the fastest option for the A(e,e'p) amplitude and is selectable (optional integrator argument of `A_QE_cross`, `transp`, `transp_jlab12`, `JlabPAC16_calc`; documented in the Knockout classes), see Part D of `docs/integrator_benchmark.md`), ~~the hard-coded paths left in `fitscript.py`~~ (done, #129; the `xfinal` guess is in the paragraph above), reporting the Suave bug to the Cuba authors, `Resonance` stays in the DIS library although
    only the archived class used it.
-4. **Last:** the license decision (step 8), then the README (currently a stub; step 8 lists what it must cover).
+4. **Last:** the README (currently a stub; step 8 lists what it must cover). The license is decided (2026-11-30, #130: GPL-3.0-or-later; open: Philip Hacker's consent, the provenance of the data in `share/`, optional SPDX headers).
 
-**Open choices for the author:** the license (step 8, see the item there); which of the open leads to take up first; the README (step 8)
+**Open choices for the author:** which of the open leads to take up first; the README (step 8)
 comes last.
 
 ---
@@ -1474,28 +1474,18 @@ Write this last, after the refactors, so it describes the final layout and uses 
 
   CLAUDE.md and `manual/manual.tex` already contain parts of this.
 
-- [ ] **License** (added 2026-11-23; the author's decision, best before the README). The repository
-  has no LICENSE file; by default copyright law then gives others no right to use, copy or modify
-  the code (this is a summary, not legal advice; the university may have rules too). Points to settle:
-  - **What the dependencies allow.** GSL, PARTONS and LHAPDF are GPL-3, and the bundled
-    the cubature code that is downloaded and compiled into `libIntegrator` (`hcubature.c` of cubature 1.0.4) is GPL-2-or-later, so binaries that link them are covered by
-    the GPL: nucqcd's own code can carry any GPL-3-compatible license (GPL-3.0-or-later is the
-    simplest; a permissive license such as MIT or BSD-3 for nucqcd's own files also works, but the
-    combined programs are still distributed under the GPL). Cuba is LGPL-3.
-  - **Code derived from ROOT** (LGPL-2.1-or-later): `Tools/Core/Vector3`, `LorentzVector`,
-    `Rotation` (phase 4a) follow ROOT's TVector3 & co. closely, and `nucqcd::solve_3x3` in
-    `Tools/Core/MathUtil.cpp` copies `TDecompLU`'s algorithm (phase 2). LGPL-2.1+ code may be used
-    in a GPL-3 project; keep ROOT's copyright notice and license reference in those files (to add),
-    or rewrite them independently if a permissive license is chosen.
-  - **Bundled code without a stated license**: `Integrator/numint` (Klaas Vantournhout, Ghent
-    University and GSI), the QCD evolution code in `DIS/evolution`, and the Fortran
-    parametrizations in `Tools/StructureFunctions` and `Tools/WaveFunctions` (Alekhin, Christy-Bosted,
-    CTEQ, GRSV, HMRS, R1990/R1998, the He3 wave function code by Misak Sargsian). Check with the
-    authors or their published terms whether they may be redistributed, and under what conditions;
-    `docs/HISTORY.md` records where some of them came from.
-  - **Then**: add `LICENSE` (and SPDX headers if wanted), a `THIRD_PARTY.md` (or a section in the
-    README) listing the bundled code with its license and origin, and a "License" section in the
-    README (step 8).
+- [x] **License** (added 2026-11-23; decided by the author 2026-11-30, #130). **GPL-3.0-or-later** for nucqcd's own code:
+  GSL, LHAPDF, PARTONS (GPL-3) and the cubature code in `libIntegrator` (GPL-2-or-later) make the programs GPL anyway.
+  Done: `LICENSE` (GPL-3 text), a "License" section in the README, and `THIRD_PARTY.md`, which lists (1) contributors who agreed
+  to GPL-3.0-or-later (Klaas Vantournhout for `numint`, Adam Freese for `DIS/evolution`, Camille Colle for the SCX and
+  2-nucleon code; **to confirm: in writing?**), (2) the ROOT-derived files (`Vector3`, `LorentzVector`, `Rotation`, `MathUtil`, LGPL-2.1+;
+  each now starts with a notice; **wording to confirm**), (3) the code and data of other people with **unknown terms**, passed on
+  when codes were shared freely and not covered by the GPL statement (the He3 code from the Bochum group via M. Sargsian, Alekhin, CTEQ, HMRS,
+  GRSV, R1990, Christy-Bosted, GLOBAL, the NN amplitude reference code, and the input data in `share/`, whose provenance the author
+  still has to fill in), (4) parametrizations from publications, (5) the downloaded Cuba (LGPL-3), cubature, Minuit2 and Catch2,
+  (6) the linked dependencies. The institutions (FIU, UGent) make no claim (author, 2026-11-30). **Open:** Philip Hacker (weak QE code in
+  master) has not been asked; no SPDX headers were added to the source files (the `LICENSE` and the README cover the
+  repository as a whole; a mechanical follow-up if wanted); the provenance of the data in `share/input`, `share/nuclei`, `share/expdata`.
 
 ## 9. Decouple from ROOT where possible ✅
 
