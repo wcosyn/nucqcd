@@ -1,4 +1,4 @@
-/*! \mainpage Glauber ISI/FSI RMSGA C++ Project
+/*!
  * \defgroup Glauber libGlauber: Library that contains all Glauber related classes
  * \author Wim Cosyn
  * \date 16/08/2011

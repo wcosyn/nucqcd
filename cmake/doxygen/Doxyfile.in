@@ -42,7 +42,7 @@ DOXYFILE_ENCODING      = UTF-8
 # title of most generated pages and in a few other places.
 # The default value is: My Project.
 
-PROJECT_NAME           = "My Code: Glauber ISI/FSI RMSGA C++ Project / Deuteron DIS stuff"
+PROJECT_NAME           = "nucqcd"
 
 # The PROJECT_NUMBER tag can be used to enter a project or revision number. This
 # could be handy for archiving the generated documentation or if some version
@@ -54,7 +54,7 @@ PROJECT_NUMBER         = "Forever pre-alpha"
 # for a project that appears at the top of each page and should give viewers a
 # quick idea about the purpose of the project. Keep the description short.
 
-PROJECT_BRIEF          = "Classes implementing the RMSGA formalism, including SRC and CT and tons of other stuff"
+PROJECT_BRIEF          = "QCD in nuclei: high-energy reactions on nuclei, from JLab to EIC energies"
 
 # With the PROJECT_LOGO tag one can specify a logo or an icon that is included
 # in the documentation. The maximum height of the logo should not exceed 55
@@ -1003,7 +1003,14 @@ INPUT                  = @PROJECT_SOURCE_DIR@/Glauber \
                          @PROJECT_SOURCE_DIR@/Tools/Core \
                          @PROJECT_SOURCE_DIR@/Tools/Kinematics \
                          @PROJECT_SOURCE_DIR@/Tools/WaveFunctions \
-                         @PROJECT_SOURCE_DIR@/Tools/StructureFunctions
+                         @PROJECT_SOURCE_DIR@/Tools/StructureFunctions \
+                         @PROJECT_SOURCE_DIR@/README.md \
+                         @PROJECT_SOURCE_DIR@/THIRD_PARTY.md \
+                         @PROJECT_SOURCE_DIR@/docs/HISTORY.md \
+                         @PROJECT_SOURCE_DIR@/docs/ROADMAP.md \
+                         @PROJECT_SOURCE_DIR@/docs/integrator_benchmark.md \
+                         @PROJECT_SOURCE_DIR@/docs/rho_jacobian.md \
+                         @PROJECT_SOURCE_DIR@/tests/README.md
 
 # This tag can be used to specify the character encoding of the source files
 # that Doxygen parses. Internally Doxygen uses the UTF-8 encoding. Doxygen uses
@@ -1046,7 +1053,8 @@ INPUT_FILE_ENCODING    =
 FILE_PATTERNS          = *.hpp \
                          *.cpp \
                          *.h \
-                         *.f
+                         *.f \
+                         *.md
 
 # The RECURSIVE tag can be used to specify whether or not subdirectories should
 # be searched for input files as well.
@@ -1172,7 +1180,7 @@ FILTER_SOURCE_PATTERNS =
 # (index.html). This can be useful if you have a project on for instance GitHub
 # and want to reuse the introduction page also for the Doxygen output.
 
-USE_MDFILE_AS_MAINPAGE =
+USE_MDFILE_AS_MAINPAGE = @PROJECT_SOURCE_DIR@/README.md
 
 # If the IMPLICIT_DIR_DOCS tag is set to YES, any README.md file found in sub-
 # directories of the project's root, is used as the documentation for that sub-
