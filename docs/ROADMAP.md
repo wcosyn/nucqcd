@@ -34,7 +34,7 @@ same PR.
 
 ## Where we are / next up
 
-*Updated 2026-11-30 (after PR #131; the README PR #132 carries this update; the revival of `InclusiveCrossRes` is #131).*
+*Updated 2026-12-03 (after PRs #131-#133: the README and the Doxygen module descriptions are merged).*
 
 **Done** (PRs #44-#99, details in the steps below): ROOT decoupling (ROOT is now only used by the test
 `unit_vectors`; the fits run on the standalone Minuit2, #73); LHAPDF structure functions (step 10); He3 fixes; run
@@ -76,7 +76,7 @@ Fortran parametrizations against LHAPDF (item below); and the retirement of the 
    only the named `printFsi_*_grid` functions are left, low priority.
 3. **Smaller items:** ~~other integration algorithms in `numint::cube`~~ (done, #118, #121; benchmarked: `cube_adaptive` stays the default, Divonne is the fastest option for the A(e,e'p) amplitude and is selectable (optional integrator argument of `A_QE_cross`, `transp`, `transp_jlab12`, `JlabPAC16_calc`; documented in the Knockout classes), see Part D of `docs/integrator_benchmark.md`), ~~the hard-coded paths left in `fitscript.py`~~ (done, #129; the `xfinal` guess is in the paragraph above), reporting the Suave bug to the Cuba authors, `Resonance` stays in the DIS library although
    only the archived class used it.
-4. **Done:** the README (#132, step 8; also the Doxygen main page). The license is decided (2026-11-30, #130: GPL-3.0-or-later; open: optional SPDX headers; the provenance of the data in `share/` is mostly lost and recorded as unknown).
+4. **Done:** the README (#132, step 8; also the Doxygen main page) and the library-wide Doxygen descriptions in `docs/modules.dox` (#133). **Next session, first candidate:** find out why the Doxygen module (group) pages list no classes and the class pages carry no link to their module (pre-existing on master; an `\addtogroup` in the file comment of a header does not take effect; splitting `\file` and `\addtogroup` did not help); then groups for `Integrator`, `Fitting`, `GPD_Partons`; the author to check the short descriptions of the four `Tools` libraries and the README "Citing" list. The license is decided (2026-11-30, #130: GPL-3.0-or-later; open: optional SPDX headers; the provenance of the data in `share/` is mostly lost and recorded as unknown).
 
 **Open choices for the author:** which of the open leads to take up first.
 
