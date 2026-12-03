@@ -2,7 +2,7 @@
  * \brief Deuteron wave function interpolated from tables
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be), work started on February 16, 2009
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsWaveFunctions
  * @{
  */
 

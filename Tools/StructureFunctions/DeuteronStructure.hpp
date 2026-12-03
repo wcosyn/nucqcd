@@ -3,7 +3,7 @@
  * \author Wim Cosyn
  * \date 29/08/2012
  * 
- * \addtogroup MePhys
+ * \addtogroup ToolsStructureFunctions
  * @{
  */
 #ifndef DEUTERONSTRUCTURE_HPP

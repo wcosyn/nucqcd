@@ -2,7 +2,7 @@
  * \brief Kinematics of the scattered electron in electroproduction
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be), work started on March 24, 2010
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsKinematics
  * @{
  */
 

@@ -1,38 +1,3 @@
-/*!
- * \defgroup Glauber libGlauber: Library that contains all Glauber related classes
- * \author Wim Cosyn
- * \date 16/08/2011
- * \brief This module implements classes for the Glauber RMSGA formalism, including CT and SRC effects.
- * 
- * \details 
- * - It contains classes for a mean field nucleus, a mean field nucleus with densities (used in thickness calculations). <BR>
- * [MeanFieldNucleus, MeanFieldNucleusThick] <BR>
- * - A class for correlated FSI calculations containing all the needed functions and a grid for the gamma functions. <BR>
- * [FsiCorrelator]<BR>
- * - Two abstract classes: one for a general FSI grid (with the interface for all the variants of a grid: FSI, SRC, decay, CT, see GridVariant),
- * one that adds the color transparency grid. (Until 2026-11 there were seven, one layer for every variant.) <BR>
- * [AbstractFsiGrid, AbstractFsiCTGrid]<BR>
- * - Three glauber classes : one without thickness, two with (also adds SRC to the ISI/FSI, one adds decay properties for ejected particles), the two
- * with thickness sharing GlauberThickGridCommon. <BR>
- * [GlauberGrid, GlauberGridThick, GlauberDecayGridThick, GlauberThickGridCommon] <BR>
- * - A special class for the glauber grid of one particle, exploiting the symmetry along the z-axis (no phi dependence).  <BR>
- * [OneGlauberGrid] <BR>
- * - A class for spinors that represent the MF wave function of a nucleon in a certain nucleus at a coordinate. <BR>
- * [MeanFieldSpinor] <BR>
- * - A class that includes all properties of certain "ejected" particles (scattering parameters, kinetics, etc). <BR>
- * [FastParticle] <BR>
- * - A class that stores grids for distorted momentum distributions <BR>
- * [DistMomDistrGrid] <BR>
- * - A class that computes nucleon form factors, dirac couplings, with medium modifications (CQM or QSM) if desired. <BR>
- * [NucleonEMOperator] <BR>
- * - A class that computes weak nucleon form factors, dirac couplings, with medium modifications (CQM or QSM) if desired. <BR>
- * [NucleonWeakEMOperator] <BR>
- * -A class that implements the ROMEA model for FSI based on the optical potentials from Cooper & Hana (Phys. Rev. C 80, 034605) <BR>
- * [ROMEAGrid] <BR>
-*/
-
-
-
 /*! \file AbstractFsiGrid.hpp 
  * \brief Contains declaration of abstract class AbstractFsiGrid
  * \author Wim Cosyn

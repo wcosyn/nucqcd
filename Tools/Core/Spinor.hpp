@@ -3,7 +3,7 @@
  * spin polarization states and Lorentz transformations in spinor space
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be), work started on August 10, 2009
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsCore
  * @{
  */
 

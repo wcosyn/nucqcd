@@ -2,7 +2,7 @@
  * \brief Deuteron wave functions in the covariant spectator theory (CST)
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be), work started on July 23, 2010
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsWaveFunctions
  * @{
  */
 

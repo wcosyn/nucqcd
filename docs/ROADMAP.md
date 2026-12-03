@@ -1262,8 +1262,14 @@ Do these one at a time, running the full test suite (including `slow`) after eac
     **Still open:** `progs/deepsdis/fitscript.py` (Python 2, `/home/wim/Code/trunk/bin/...` and
     `/home/wim/Calculations/Bonus/results/`); comments and the attic still mention the old paths. Built everything and
     ran `ctest -LE slow` (146/146) and `pion`; the other programs were compiled, not run (they need data or PARTONS).
-  - **Library-wide Doxygen blocks that sit in one class header** (low priority): the `\defgroup DIS` text in
-    `DIS/DeuteronCross.hpp` and the `\mainpage`/`\defgroup Glauber` text in `Glauber/AbstractFsiGrid.hpp`.
+  - [x] **Library-wide Doxygen blocks** (done 2026-11-30, #133): the module descriptions that sat in the first comment of one class header
+    (`\defgroup DIS` in `DeuteronCross.hpp`, `\defgroup Glauber` in `AbstractFsiGrid.hpp`, `\defgroup Knockout` in `EMQECross.hpp`, `\defgroup MePhys`
+    in `NuclStructure.hpp`) are in one file, `docs/modules.dox` (in the Doxygen input). The `DIS` text no longer says that `InclusiveCrossRes` is archived and
+    lists `Poldeut`; `MePhys` is now the umbrella group of four new groups, `ToolsCore`, `ToolsKinematics`, `ToolsWaveFunctions` and `ToolsStructureFunctions`
+    (the `\addtogroup` of the 30 `Tools` headers follows the directory), with the old change log of Pieter's code kept at the end of its page. There are no groups
+    for `Integrator`, `Fitting` and `GPD_Partons`: they are not in the Doxygen input (adding them gives many warnings, nobody crawled them). **Found, not fixed (pre-existing):**
+    the group pages list no classes (the class pages have no "Module" link): the `\addtogroup`/`@{` in the file comment does not put the classes into their group; splitting the
+    `\file` and `\addtogroup` comments did not change that (tried on `FastParticle.hpp`); the cause is not known.
   - **Not covered by the crawl:** the Fortran files, `progs/attic`, `tests/`, the Python scripts apart from the usage
     check, and comments inside function bodies; a reader pass of the remaining `progs/deepsdis` files (many are variants
     of each other) is worth doing. Only the `\brief` lines of the `GPD_Partons` headers were checked (one wrong: `Deut_GPD_T_set.hpp`), not the rest of their comments.

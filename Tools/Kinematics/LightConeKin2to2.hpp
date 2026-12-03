@@ -3,7 +3,7 @@
  * \author Wim Cosyn
  * \date 9/9/2014
  * 
- * \addtogroup MePhys
+ * \addtogroup ToolsKinematics
  * @{
  */
 #ifndef LIGHTCONEKIN2TO2_HPP

@@ -2,7 +2,7 @@
  * \brief Relativistic deuteron wave functions of Gross and collaborators (IIb, L4, WJC1, WJC2)
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be), work started on February 12, 2009
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsWaveFunctions
  * @{
  */
 

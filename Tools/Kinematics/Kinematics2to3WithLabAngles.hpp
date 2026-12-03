@@ -2,7 +2,7 @@
  * \brief 2 -> 3 kinematics with lab-frame angles of two final-state particles as input
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be), work started on August 20, 2009
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsKinematics
  * @{
  */
 

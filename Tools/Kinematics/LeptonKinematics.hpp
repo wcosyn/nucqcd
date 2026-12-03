@@ -2,7 +2,7 @@
  * \brief Contains LeptonKinematics class declaration
  * \author Wim Cosyn
  * \date 12/12/2013
- * \addtogroup MePhys
+ * \addtogroup ToolsKinematics
  * @{
  */
 

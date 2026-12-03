@@ -2,7 +2,7 @@
  * \brief 2 -> 2 kinematics with masses set by the user
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be)
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsKinematics
  * @{
  */
 

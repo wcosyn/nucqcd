@@ -2,7 +2,7 @@
  * \brief Lorentz transformations as biquaternions
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be), work started on November 13, 2010
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsCore
  * @{
  */
 
