@@ -4,7 +4,7 @@
  * \author Wim Cosyn
  * \date 19/9/2014
  * 
- * \addtogroup MePhys
+ * \addtogroup ToolsWaveFunctions
  * @{
  */
 #ifndef HE3WF_HPP

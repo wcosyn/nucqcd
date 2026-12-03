@@ -2,7 +2,7 @@
  * \brief Complex K x L matrix with a fixed size
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be)
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsCore
  * @{
  */
 

@@ -14,7 +14,7 @@
  * leaves a truncated cache file, and concurrent jobs that need the same grid never read one that
  * is still being written (the last writer wins, with identical contents).
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsCore
  * @{
  */
 

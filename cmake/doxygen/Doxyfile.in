@@ -1005,6 +1005,7 @@ INPUT                  = @PROJECT_SOURCE_DIR@/Glauber \
                          @PROJECT_SOURCE_DIR@/Tools/WaveFunctions \
                          @PROJECT_SOURCE_DIR@/Tools/StructureFunctions \
                          @PROJECT_SOURCE_DIR@/README.md \
+                         @PROJECT_SOURCE_DIR@/docs/modules.dox \
                          @PROJECT_SOURCE_DIR@/THIRD_PARTY.md \
                          @PROJECT_SOURCE_DIR@/docs/HISTORY.md \
                          @PROJECT_SOURCE_DIR@/docs/ROADMAP.md \
@@ -1054,6 +1055,7 @@ FILE_PATTERNS          = *.hpp \
                          *.cpp \
                          *.h \
                          *.f \
+                         *.dox \
                          *.md
 
 # The RECURSIVE tag can be used to specify whether or not subdirectories should

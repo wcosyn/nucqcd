@@ -1,25 +1,3 @@
-/*! \defgroup Knockout libKnockout: Library that contains all classes related to knockout cross sections, amplitudes and what not
- * \author Wim Cosyn
- * \date 28/08/2012
- * \brief This code implements classes to compute cross sections and amplitudes for knockout reactions
- * 
- * \details 
- * 
- * - It contains a class to compute plane-wave and distorted momentum distributions for the deuteron <BR>
- * [DeuteronMomDistr] <BR>
- * - It has a class to compute amplitudes and cross sections for A(e,e'p) reactions <BR>
- * [EMQEHadronCurrent, EMQECross] <BR>
- * - It has a class to compute rho production on a general nucleus (the deuteron version, RhoDeuteron, is archived in progs/attic/rhodeuteron) <BR>
- * [RhoTCross] <BR>
- * - It has classes to compute weak quasi-elastic knockout on a general nucleus <BR>
- * [WeakQECross, WeakQEHadronCurrent] <BR>
- * -It Has a class to compute the quasi-elastic contribution to inclusive D(e,e') scattering <BR>
- * [DQEinclusive] <BR>
- * 
- */
-
-
-
 /*! \file EMQECross.hpp 
  * \brief Contains declaration of class EMQECross, used to compute A(e,e'N) cross sections
  * \author Wim Cosyn

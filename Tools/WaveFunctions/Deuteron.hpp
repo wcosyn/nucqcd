@@ -2,7 +2,7 @@
  * \brief Deuteron wave functions (Deuteron::Wavefunction) and polarization states (Deuteron::Polarization)
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be), work started on February 5, 2009
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsWaveFunctions
  * @{
  */
 

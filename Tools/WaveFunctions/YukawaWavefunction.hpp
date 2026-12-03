@@ -2,7 +2,7 @@
  * \brief Deuteron wave functions as a sum of Yukawa functions (CD-Bonn, Paris, AV18 parametrizations)
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be), work started on February 5, 2009
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsWaveFunctions
  * @{
  */
 

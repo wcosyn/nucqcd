@@ -19,7 +19,7 @@
  * Exceptions cannot pass through the C and Fortran integration routines (Cuba, cubature, GSL);
  * thrown inside an integrand called from there, they still end the program.
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsCore
  * @{
  */
 

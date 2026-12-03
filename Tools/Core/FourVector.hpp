@@ -2,7 +2,7 @@
  * \brief Four-vector in Minkowski space with components of any type (numbers, matrices, GammaStructure)
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be)
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsCore
  * @{
  */
 
