@@ -12,7 +12,7 @@
  * - quadratic_real_roots: ROOT::Math::Polynomial(a,b,c).FindRealRoots() for a quadratic
  * - solve_3x3: TDecompLU (Crout with implicit partial pivoting) followed by Solve (in MathUtil.cpp)
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsCore
  * @{
  */
 #ifndef MATHUTIL_HPP

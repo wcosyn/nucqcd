@@ -3,7 +3,7 @@
  * \author Wim Cosyn
  * \date 12/09/2016
  * 
- * \addtogroup MePhys
+ * \addtogroup ToolsStructureFunctions
  * @{
  */
 #ifndef NUCLEONSTRUCTURE_HPP

@@ -2,7 +2,7 @@
  * \brief Kinematics of the 2 -> 3 reaction gamma + D -> K + Y + N
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be)
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsKinematics
  * @{
  */
 

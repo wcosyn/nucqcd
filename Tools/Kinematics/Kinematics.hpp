@@ -2,7 +2,7 @@
  * \brief Kinematics of photon- or electron-induced 2 -> 2 reactions on a nucleon, for a grid of points
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@UGent.be)
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsKinematics
  * @{
  */
 

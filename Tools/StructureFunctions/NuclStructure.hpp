@@ -1,95 +1,9 @@
-/*! \defgroup MePhys libMePhys: Library that contains all classes for general medium physics purposes
- * \author Wim Cosyn, Pieter Vancraeyveld
- * \date 29/08/2012
- * \brief This code implements classes to do a lot of general medium physics stuff
- * 
- * \details
- *
- * Since 2026-11 (roadmap step 6) the code in Tools is split into four libraries, one per
- * subdirectory, each linking the ones before it: libToolsCore (Tools/Core: constants, errors,
- * utilities, RunLog, the Dirac/Lorentz algebra), libToolsKinematics (Tools/Kinematics),
- * libToolsWaveFunctions (Tools/WaveFunctions: deuteron and He3) and libToolsStructureFunctions
- * (Tools/StructureFunctions). The CMake target MePhys links all four. <BR><BR>
- *
- * I jacked and hacked most of the stuff included here from the strangecalc libraries.
- * Generally I did not doxygen-ize these classes.  The relevant API can be found at 
- * http://rprmodel.ugent.be/api/. <BR><BR>
- * 
- * I also added some new classes: <BR>
- * - A class that contains nucleon structure functions [NuclStructure] <BR>
- * - A class that contains deuteron structure functions [DeuteronStructure] <BR>
- * - A leptonkinematics class for neutrino scattering [LeptonKinematics] <BR>
- * - A class for he3 wave functions [He3wf] <BR>
- * -A class that has lightcone kinematics for a two body scattering reaction  [LightConeKin2to2] <BR><BR>
- * -A class that has lightcone kinematics for a two to three body scattering reaction  [LightConeKin2to3] <BR><BR>
- * 
- * Utilfunctions.hpp contains a few helper functions (mostly math related)<BR>
- * --------------------------------------<BR>
- * 
- * Some changes I did in Pieter's files and classes: <BR>
-  * -moved from kinematics2to3.h and.cpp to fourvector.h: <BR>
-  * // Global functions for conversion <BR>
-  * // from ROOT 4vectors to strangecalc 4vectors.<BR>
-  * template<typename T> <BR>
-  * FourVector<T> operator*(const nucqcd::LorentzRotation&, const FourVector<T>&); <BR>
-  * <BR>
-  * FourVector<double> ToFourVector(const nucqcd::LorentzVector&); <BR>
-  * nucqcd::LorentzVector ToLorentzVector(const FourVector<double>&); <BR>
-  * <BR>
-  * -moved definitions of ToFourVector and ToLorentzVector from kinematics2to3.cpp to a new file FourVector.cpp <BR>
-  * <BR>
-  * -commented out include "2to3kinematics.h" in Deuteron.cpp <BR>
-  * <BR>
-  * -commented out all hash functions <BR>
-  * -commented out numtoa.h includes <BR>
-  * <BR>
-  * -moved all the necessary wrapper classes in the dir with deuteron code, changed include <> to include "" <BR>
-  * <BR>
-  * -commented out all includes of Structures.h as only defines of constants were needed <BR>
-  * <BR>
-  * -included needed constants (nucqcd::strange_underflow, nucqcd::mass_p, nucqcd::mass_n) to my file constants.hpp (some  double definitions now of course) <BR>
-  * <BR>
-  * -replaced all includes of Structures.h with include "constants.hpp" (was not even needed in YukawaWavefunction.cpp) <BR>
-  * <BR>
-  * -changed YukawaWavefunction to also include parmetrization with non-equidistant Mass(i) (AV18 f.i.) <BR>
-  *  -added double *fM member <BR>
-  * -added fM(NULL) to initializer list of constructor<BR>
-  * -added new constructor with array of m values<BR>
-  * -check in constructor to delete fM when necessary<BR>
-  * -modified Mass(int i) for this case<BR>
-  * <BR>
-  *-added AV18 and Av18b Deuteron wf to Deuteron.hpp & Deuteron.cpp <BR>
-  *<BR>
-  *-added coordinate state wavefunction functions to Deuteron<BR>
-  *-some more vector types to DeuteronRState and DeuteronPState<BR>
-  *-added off-shell momentum wave function parts to TWaveFunctionImplementation and derived classes
-  * (GetUpoff etc, DeuteronPStateOff functions...)<BR>
-  *<BR>
-  *-commented out hash functions in Kinematics.cpp<BR>
-
-  *-added hypron kin vars in Kinematics.cpp: updated constructors, getters, updatekinematics<BR>
-  *-pklab: ++energycount changed to ++anglecount<BR>
-  *-l1250 added pklab kinematics<BR>
-  *<BR>
-  *-added tan2 to Electronkin<BR>
-  *<BR>
-  *-electronkinematics changed all 2to3 to 2to2<BR>
-  *<BR>
-  *-added Kinematics2to3 to Tools, commented out functions that I moved previously...<BR>
-  *<BR>
-  *-added masses to constructors to Tkinematics2to3(withlabangles)<BR>
-  *changed setisospin function for masses functionality<BR>
- *
- */
-
-
-
 /*! \file NuclStructure.hpp 
  * \brief Contains declaration of class NuclStructure: nucleon structure functions at fixed (possibly off-shell) kinematics
  * \author Wim Cosyn
  * \date 29/08/2012
  * 
- * \addtogroup MePhys
+ * \addtogroup ToolsStructureFunctions
  * @{
  */
 #ifndef NUCLSTRUCTURE_HPP

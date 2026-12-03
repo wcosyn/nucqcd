@@ -2,7 +2,7 @@
  * \brief General complex 4x4 matrix as a combination of the 16 Dirac basis matrices (Dirac representation)
  * \author Pieter Vancraeyveld (pieter.vancraeyveld@ugent.be)
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsCore
  * @{
  */
 

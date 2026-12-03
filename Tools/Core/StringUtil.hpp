@@ -4,7 +4,7 @@
  * \author Wim Cosyn
  * \date 22/11/2026
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsCore
  * @{
  */
 #ifndef STRINGUTIL_HPP

@@ -8,7 +8,7 @@
  * strcpy/strcat overflowed silently for long paths. These functions check the length and throw
  * std::length_error instead.
  *
- * \addtogroup MePhys
+ * \addtogroup ToolsCore
  * @{
  */
 

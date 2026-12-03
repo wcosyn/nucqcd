@@ -1,0 +1,198 @@
+/*! \file modules.dox
+ * \brief The library-wide descriptions (Doxygen modules) of nucqcd: one group per library. The classes join their group with
+ * `\addtogroup` in their own header.
+ */
+
+/*! \defgroup Glauber libGlauber: Library that contains all Glauber related classes
+ * \author Wim Cosyn
+ * \date 16/08/2011
+ * \brief This module implements classes for the Glauber RMSGA formalism, including CT and SRC effects.
+ *
+ * \details
+ * - It contains classes for a mean field nucleus, a mean field nucleus with densities (used in thickness calculations). <BR>
+ * [MeanFieldNucleus, MeanFieldNucleusThick] <BR>
+ * - A class for correlated FSI calculations containing all the needed functions and a grid for the gamma functions. <BR>
+ * [FsiCorrelator]<BR>
+ * - Two abstract classes: one for a general FSI grid (with the interface for all the variants of a grid: FSI, SRC, decay, CT, see GridVariant),
+ * one that adds the color transparency grid. (Until 2026-11 there were seven, one layer for every variant.) <BR>
+ * [AbstractFsiGrid, AbstractFsiCTGrid]<BR>
+ * - Three glauber classes : one without thickness, two with (also adds SRC to the ISI/FSI, one adds decay properties for ejected particles), the two
+ * with thickness sharing GlauberThickGridCommon. <BR>
+ * [GlauberGrid, GlauberGridThick, GlauberDecayGridThick, GlauberThickGridCommon] <BR>
+ * - A special class for the glauber grid of one particle, exploiting the symmetry along the z-axis (no phi dependence).  <BR>
+ * [OneGlauberGrid] <BR>
+ * - A class for spinors that represent the MF wave function of a nucleon in a certain nucleus at a coordinate. <BR>
+ * [MeanFieldSpinor] <BR>
+ * - A class that includes all properties of certain "ejected" particles (scattering parameters, kinetics, etc). <BR>
+ * [FastParticle] <BR>
+ * - A class that stores grids for distorted momentum distributions <BR>
+ * [DistMomDistrGrid] <BR>
+ * - A class that computes nucleon form factors, dirac couplings, with medium modifications (CQM or QSM) if desired. <BR>
+ * [NucleonEMOperator] <BR>
+ * - A class that computes weak nucleon form factors, dirac couplings, with medium modifications (CQM or QSM) if desired. <BR>
+ * [NucleonWeakEMOperator] <BR>
+ * - A class that implements the ROMEA model for FSI based on the optical potentials from Cooper & Hana (Phys. Rev. C 80, 034605) <BR>
+ * [ROMEAGrid] <BR>
+ */
+
+/*! \defgroup Knockout libKnockout: Library that contains all classes related to knockout cross sections, amplitudes and what not
+ * \author Wim Cosyn
+ * \date 28/08/2012
+ * \brief This code implements classes to compute cross sections and amplitudes for knockout reactions
+ *
+ * \details
+ *
+ * - It contains a class to compute plane-wave and distorted momentum distributions for the deuteron <BR>
+ * [DeuteronMomDistr] <BR>
+ * - It has a class to compute amplitudes and cross sections for A(e,e'p) reactions <BR>
+ * [EMQEHadronCurrent, EMQECross] <BR>
+ * - It has a class to compute rho production on a general nucleus (the deuteron version, RhoDeuteron, is archived in progs/attic/rhodeuteron) <BR>
+ * [RhoTCross] <BR>
+ * - It has classes to compute weak quasi-elastic knockout on a general nucleus <BR>
+ * [WeakQECross, WeakQEHadronCurrent] <BR>
+ * - It has a class to compute the quasi-elastic contribution to inclusive D(e,e') scattering <BR>
+ * [DQEinclusive] <BR>
+ */
+
+/*! \defgroup DIS libDIS: Library that contains all classes related to DIS processes
+ * \author Wim Cosyn
+ * \date 29/08/2012
+ * \brief This code implements classes to compute DIS cross sections on deuteron
+ *
+ * \details
+ *
+ * - Has a class that describes certain resonance in the FSI with all the scattering and particle properties <BR>
+ * [Resonance] <BR>
+ * - Has a class that computes tagged spectator DIS off the deuteron cross sections<BR>
+ * [DeuteronCross]<BR>
+ * - Has a class that computes inclusive DIS off the deuteron<BR>
+ * [InclusiveCross]<BR>
+ * - Has a class that computes inclusive DIS off the deuteron in a resonance model, with Resonance objects (revived 2026-11)<BR>
+ * [InclusiveCrossRes]<BR>
+ * - Has a class that computes tagged spectators DIS off a He3 target <BR>
+ * [He3Cross] <BR>
+ * - Has a class for the polarized deuteron, with the three Bjorken x of its asymmetries defined in the class description <BR>
+ * [Poldeut] <BR>
+ */
+
+/*! \defgroup MePhys libMePhys: Library that contains all classes for general medium physics purposes
+ * \author Wim Cosyn, Pieter Vancraeyveld
+ * \date 29/08/2012
+ * \brief This code implements classes to do a lot of general medium physics stuff
+ *
+ * \details
+ *
+ * Since 2026-11 (roadmap step 6) the code in Tools is split into four libraries, one per subdirectory, each linking the ones
+ * before it: \ref ToolsCore (Tools/Core), \ref ToolsKinematics (Tools/Kinematics), \ref ToolsWaveFunctions (Tools/WaveFunctions: deuteron
+ * and He3) and \ref ToolsStructureFunctions (Tools/StructureFunctions). The CMake target MePhys links all four, so a program that
+ * links MePhys gets everything. <BR><BR>
+ *
+ * Much of the code of Tools (the four-vectors, gamma matrices, spinors, kinematics, deuteron wave functions) comes from the
+ * strangecalc libraries of the Ghent group (Pieter Vancraeyveld and others), adapted here; see the history at the end of this page. <BR><BR>
+ *
+ * Classes that were added in nucqcd: <BR>
+ * - A class that contains nucleon structure functions [NuclStructure] <BR>
+ * - A class that contains deuteron structure functions [DeuteronStructure] <BR>
+ * - A leptonkinematics class for neutrino scattering [LeptonKinematics] <BR>
+ * - A class for he3 wave functions [He3wf] <BR>
+ * - A class that has lightcone kinematics for a two body scattering reaction  [LightConeKin2to2] <BR>
+ * - A class that has lightcone kinematics for a two to three body scattering reaction  [LightConeKin2to3] <BR><BR>
+ *
+ * Utilfunctions.hpp contains a few helper functions (mostly math related)<BR>
+ * --------------------------------------<BR>
+ *
+ * Changes made in the first adaptation of Pieter's files and classes (kept as they were written; some of the files
+ * have since been renamed or replaced): <BR>
+ *
+ * Some changes I did in Pieter's files and classes: <BR>
+ * -moved from kinematics2to3.h and.cpp to fourvector.h: <BR>
+ * // Global functions for conversion <BR>
+ * // from ROOT 4vectors to strangecalc 4vectors.<BR>
+ * template<typename T> <BR>
+ * FourVector<T> operator*(const nucqcd::LorentzRotation&, const FourVector<T>&); <BR>
+ * <BR>
+ * FourVector<double> ToFourVector(const nucqcd::LorentzVector&); <BR>
+ * nucqcd::LorentzVector ToLorentzVector(const FourVector<double>&); <BR>
+ * <BR>
+ * -moved definitions of ToFourVector and ToLorentzVector from kinematics2to3.cpp to a new file FourVector.cpp <BR>
+ * <BR>
+ * -commented out include "2to3kinematics.h" in Deuteron.cpp <BR>
+ * <BR>
+ * -commented out all hash functions <BR>
+ * -commented out numtoa.h includes <BR>
+ * <BR>
+ * -moved all the necessary wrapper classes in the dir with deuteron code, changed include <> to include "" <BR>
+ * <BR>
+ * -commented out all includes of Structures.h as only defines of constants were needed <BR>
+ * <BR>
+ * -included needed constants (nucqcd::strange_underflow, nucqcd::mass_p, nucqcd::mass_n) to my file constants.hpp (some  double definitions now of course) <BR>
+ * <BR>
+ * -replaced all includes of Structures.h with include "constants.hpp" (was not even needed in YukawaWavefunction.cpp) <BR>
+ * <BR>
+ * -changed YukawaWavefunction to also include parmetrization with non-equidistant Mass(i) (AV18 f.i.) <BR>
+ *  -added double *fM member <BR>
+ * -added fM(NULL) to initializer list of constructor<BR>
+ * -added new constructor with array of m values<BR>
+ * -check in constructor to delete fM when necessary<BR>
+ * -modified Mass(int i) for this case<BR>
+ * <BR>
+ * -added AV18 and Av18b Deuteron wf to Deuteron.hpp & Deuteron.cpp <BR>
+ * <BR>
+ * -added coordinate state wavefunction functions to Deuteron<BR>
+ * -some more vector types to DeuteronRState and DeuteronPState<BR>
+ * -added off-shell momentum wave function parts to TWaveFunctionImplementation and derived classes
+ * (GetUpoff etc, DeuteronPStateOff functions...)<BR>
+ * <BR>
+ * -commented out hash functions in Kinematics.cpp<BR>
+ *
+ * -added hypron kin vars in Kinematics.cpp: updated constructors, getters, updatekinematics<BR>
+ * -pklab: ++energycount changed to ++anglecount<BR>
+ * -l1250 added pklab kinematics<BR>
+ * <BR>
+ * -added tan2 to Electronkin<BR>
+ * <BR>
+ * -electronkinematics changed all 2to3 to 2to2<BR>
+ * <BR>
+ * -added Kinematics2to3 to Tools, commented out functions that I moved previously...<BR>
+ * <BR>
+ * -added masses to constructors to Tkinematics2to3(withlabangles)<BR>
+ * changed setisospin function for masses functionality<BR>
+ */
+
+/*! \defgroup ToolsCore libToolsCore: Constants, errors, utilities, RunLog, vectors and the Dirac/Lorentz algebra (Tools/Core)
+ * \ingroup MePhys
+ * \brief The first library of Tools: it needs nothing else of nucqcd.
+ *
+ * \details Physical constants (`nucqcd::mass_p`, ...), `ErrorMessage`, string and math utilities, the grid cache (`GridCache`), the run
+ * bookkeeping of the programs (`RunLog`), forked parallel loops (`ForkPool`), four-vectors, gamma matrices and spinors
+ * (`FourVector`, `Matrix`, `GammaStructure`, `LorentzQuaternion`, `Spinor`), `recmosh` (Moshinsky brackets), and `nucqcd::Vector2`,
+ * `Vector3`, `LorentzVector`, `Rotation` and `LorentzRotation`, which replace ROOT's `TVector3` and related classes with the same
+ * interface and the same results (derived from ROOT, see THIRD_PARTY.md).
+ */
+
+/*! \defgroup ToolsKinematics libToolsKinematics: Kinematics of two-to-two and two-to-three reactions (Tools/Kinematics)
+ * \ingroup MePhys
+ * \brief The second library of Tools; it needs ToolsCore.
+ *
+ * \details `Kinematics2to2`, `Kinematics2to3` (with a format string that names the independent variables), `Kinematics2to3WithLabAngles`,
+ * `ElectronKinematics`, `LeptonKinematics` and the light-cone kinematics `LightConeKin2to2`, `LightConeKin2to3`.
+ */
+
+/*! \defgroup ToolsWaveFunctions libToolsWaveFunctions: Deuteron and He3 wave functions (Tools/WaveFunctions)
+ * \ingroup MePhys
+ * \brief The third library of Tools; it needs ToolsKinematics.
+ *
+ * \details The deuteron (`Deuteron`, with the parametrizations CD-Bonn, Paris, AV18, Nijmegen and Gross behind `WavefunctionImplementation`:
+ * `YukawaWavefunction`, `GrossWavefunction`, `CstWavefunction`, `InterpolatingWavefunction`; and `OldDeuteron`) and the He3 wave
+ * functions (`He3wf`, a wrapper of Fortran code of the Bochum group, see THIRD_PARTY.md). The names of the models are in
+ * `WaveFunctionModels.hpp`.
+ */
+
+/*! \defgroup ToolsStructureFunctions libToolsStructureFunctions: Nucleon and deuteron structure functions and PDFs (Tools/StructureFunctions)
+ * \ingroup MePhys
+ * \brief The fourth library of Tools; it needs ToolsKinematics, not ToolsWaveFunctions.
+ *
+ * \details Nucleon structure functions by name (`NucleonStructure`: Christy-Bosted, SLAC, Alekhin, CTEQ, HMRS, MSTW, any LHAPDF6 set
+ * through `LHAPDFStructure`, and combinations), the older wrapper `NuclStructure`, and the deuteron structure functions
+ * (`DeuteronStructure`). Mostly Fortran parametrizations of other authors, see THIRD_PARTY.md.
+ */
