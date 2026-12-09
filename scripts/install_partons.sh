@@ -25,7 +25,7 @@
 set -euo pipefail
 
 PREFIX=${PREFIX:-$HOME/.local}          # install prefix (nucqcd's CMake searches ~/.local by default)
-SRC=${SRC:-$HOME/Git}                   # where the apfelxx and PARTONS repos are cloned
+SRC=${SRC:-$HOME/Git/external}          # where the apfelxx and PARTONS repos are cloned
 JOBS=${JOBS:-$(nproc)}
 SFML_VERSION=${SFML_VERSION:-2.6.2}
 LHAPDF_VERSION=${LHAPDF_VERSION:-6.5.6}
